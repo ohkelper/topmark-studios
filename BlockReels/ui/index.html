@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en" data-app="blockreels" data-mode="light" data-corners="default" data-text="normal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlockReels · TopMark Studios</title>
+<link rel="icon" href="/favicon.png">
+<style>
+/* One page for both TopMark Studios apps (FlatReels and BlockReels); the server says which app it is.
+   Look: hand-made rather than template-y. Solid colours, 2px ink outlines and hard offset shadows like paper
+   cut-outs (FlatReels) or toy blocks (BlockReels). No gradients, no emoji icons, no slogans. */
+@font-face { font-family:'Montserrat'; src:url('/font') format('woff2'); font-weight:800; }
+@font-face { font-family:'Montserrat'; src:url('/font900') format('woff2'); font-weight:900; }
+:root, [data-app="flatreels"] {
+  --accent:#ff5a2e; --on-accent:#fff; --bg:#f3ede2; --paper:#fffaf1; --sunk:#ebe3d4; --ink:#2a1c13; --dim:#7b6a5b; --line:#2a1c13; --soft:#d9cdb9;
+  --good:#2f7d32; --bad:#c62828; --warn:#a86b00; --shadow:4px 4px 0 var(--ink); --shadow-sm:2px 2px 0 var(--ink);
+  --r:10px; --r-sm:7px; --pill:999px; --head:'Montserrat', 'Segoe UI', sans-serif; --font:'Segoe UI', system-ui, -apple-system, sans-serif; --fs:15.5px;
+}
+[data-app="blockreels"] { --accent:#2e7dff; --bg:#e9edf3; --paper:#ffffff; --sunk:#dde3ec; --ink:#111216; --dim:#5d6575; --line:#111216; --soft:#c5cdd9; --r:4px; --r-sm:3px; --pill:4px; }
+[data-mode="dark"][data-app="flatreels"] { --bg:#1b1511; --paper:#251d17; --sunk:#2f251d; --ink:#f4e9da; --dim:#b3a28f; --line:#f4e9da; --soft:#4a3c30; --shadow:4px 4px 0 #000; --shadow-sm:2px 2px 0 #000; }
+[data-mode="dark"][data-app="blockreels"] { --bg:#0f1218; --paper:#171b23; --sunk:#202632; --ink:#eef2f8; --dim:#9aa4b6; --line:#eef2f8; --soft:#323a49; --shadow:4px 4px 0 #000; --shadow-sm:2px 2px 0 #000; }
+[data-corners="square"] { --r:2px; --r-sm:2px; --pill:2px; } [data-corners="round"] { --r:18px; --r-sm:12px; --pill:999px; }
+[data-text="small"] { --fs:14px; } [data-text="large"] { --fs:17.5px; }
+[data-motion="off"] * { transition:none !important; animation:none !important; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding-top:80px; }
+body { margin:0; background:var(--bg); color:var(--ink); font:var(--fs)/1.55 var(--font); -webkit-font-smoothing:antialiased; }
+a { color:inherit; }
+button, input, select, textarea { font:inherit; color:inherit; }
+h1, h2, h3 { font-family:var(--head); font-weight:900; letter-spacing:-.01em; margin:0; }
+.wrap { max-width:1200px; margin:0 auto; padding:0 24px; }
+/* top bar */
+header.top { background:var(--paper); border-bottom:2px solid var(--line); position:sticky; top:0; z-index:30; }
+.top .wrap { display:flex; align-items:center; gap:18px; height:68px; }
+.brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+.brand img { width:40px; height:40px; border-radius:var(--r-sm); border:2px solid var(--line); }
+.brand b { font:900 21px/1 var(--head); display:block; }
+.brand small { display:block; font-size:11.5px; color:var(--dim); letter-spacing:.04em; margin-top:3px; }
+nav.links { display:flex; gap:4px; margin-left:18px; }
+nav.links a { text-decoration:none; font-weight:600; padding:8px 12px; border-radius:var(--r-sm); }
+nav.links a:hover { background:var(--sunk); }
+nav.links a .n { font-size:12px; background:var(--accent); color:var(--on-accent); border-radius:var(--pill); padding:1px 7px; margin-left:5px; }
+.grow { flex:1; }
+.sister { display:inline-flex; align-items:center; gap:8px; padding:7px 12px 7px 8px; border:2px solid var(--line); border-radius:var(--r-sm); background:var(--paper); cursor:pointer; font-weight:700; font-size:14px; box-shadow:var(--shadow-sm); }
+.sister img { width:22px; height:22px; border-radius:3px; } .sister:hover { transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink); }
+.sister .ext { opacity:.6; font-weight:600; }
+.btn { display:inline-flex; align-items:center; gap:8px; border:2px solid var(--line); background:var(--paper); border-radius:var(--r-sm); padding:10px 18px; font-weight:700; cursor:pointer; white-space:nowrap; box-shadow:var(--shadow-sm); transition:transform .1s, box-shadow .1s; }
+.btn:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink); }
+.btn:active:not(:disabled) { transform:translate(2px,2px); box-shadow:0 0 0 var(--ink); }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.btn.primary { background:var(--accent); color:var(--on-accent); }
+.btn.big { padding:13px 24px; font-size:16.5px; }
+.btn.sm { padding:6px 12px; font-size:13.5px; }
+.btn.plain { box-shadow:none; border-color:transparent; background:transparent; } .btn.plain:hover { background:var(--sunk); box-shadow:none; transform:none; }
+.btn.danger { color:var(--bad); }
+.avatar { width:40px; height:40px; border-radius:50%; border:2px solid var(--line); background:var(--accent); color:var(--on-accent); font:900 14px var(--head); cursor:pointer; display:grid; place-items:center; flex:none; }
+.avatar.big { width:60px; height:60px; font-size:21px; cursor:default; }
+/* panels */
+.panel { background:var(--paper); border:2px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); padding:24px; }
+.desk { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:28px; margin-top:32px; align-items:start; }
+.desk h1 { font-size:30px; } .desk .sub { color:var(--dim); margin:4px 0 18px; }
+textarea, input, select { width:100%; background:var(--bg); border:2px solid var(--soft); border-radius:var(--r-sm); padding:12px 14px; outline:none; }
+textarea:focus, input:focus, select:focus { border-color:var(--line); background:var(--paper); }
+textarea { min-height:110px; resize:vertical; font-size:16.5px; line-height:1.5; }
+.try { margin:10px 0 0; font-size:14px; color:var(--dim); } .try button { border:0; background:none; padding:0 2px; color:var(--ink); text-decoration:underline; text-decoration-color:var(--soft); text-underline-offset:3px; cursor:pointer; font-size:14px; }
+.try button:hover { text-decoration-color:var(--accent); color:var(--accent); }
+.opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:14px; margin-top:20px; }
+.opt label { display:block; font-weight:700; font-size:13px; margin:0 0 6px; }
+.seg { display:flex; border:2px solid var(--line); border-radius:var(--r-sm); overflow:hidden; background:var(--paper); }
+.seg button { flex:1; white-space:nowrap; border:0; background:transparent; padding:8px 12px; cursor:pointer; font-weight:600; font-size:14px; }
+.seg button + button { border-left:2px solid var(--line); }
+.seg button.on { background:var(--ink); color:var(--paper); } .seg button small { opacity:.6; margin-left:3px; }
+.seg button:disabled { opacity:.35; cursor:not-allowed; }
+.go { display:flex; align-items:center; gap:12px; margin-top:22px; flex-wrap:wrap; }
+.hint { color:var(--dim); font-size:13.5px; }
+/* latest video */
+.latest h2 { font-size:15px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:12px; }
+.latest video { width:100%; display:block; background:#000; border:2px solid var(--line); border-radius:var(--r-sm); max-height:520px; }
+.latest .t { font-weight:700; margin:12px 0 2px; line-height:1.35; }
+.stats { display:flex; gap:10px; margin-top:16px; } .stats div { flex:1; border:2px solid var(--soft); border-radius:var(--r-sm); padding:10px 12px; } .stats b { font:900 22px var(--head); display:block; } .stats span { font-size:12.5px; color:var(--dim); }
+.empty { border:2px dashed var(--soft); border-radius:var(--r-sm); padding:40px 20px; text-align:center; color:var(--dim); }
+/* banners */
+.banner { display:flex; gap:14px; align-items:center; padding:12px 16px; border:2px solid var(--line); border-left:8px solid var(--warn); border-radius:var(--r-sm); background:var(--paper); margin-top:18px; }
+.banner.bad { border-left-color:var(--bad); }
+/* sections */
+section.sec { margin-top:48px; }
+.sec-head { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:16px; } .sec-head h2 { font-size:26px; } .sec-head .hint { flex:1; }
+.steps { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:16px 0; }
+.step { border:2px solid var(--soft); border-radius:var(--r-sm); padding:9px; text-align:center; font-size:13.5px; font-weight:600; color:var(--dim); }
+.step.now { border-color:var(--line); color:var(--ink); background:var(--sunk); } .step.ok { border-color:var(--good); color:var(--good); }
+.bar { height:14px; border:2px solid var(--line); border-radius:var(--r-sm); overflow:hidden; background:var(--bg); } .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .6s; }
+.statusline { margin:12px 0 0; font-weight:700; } .statusline.err { color:var(--bad); }
+details { margin-top:10px; } summary { cursor:pointer; color:var(--dim); font-size:13.5px; }
+pre { background:#15110d; color:#e6dccd; border-radius:var(--r-sm); padding:14px; max-height:300px; overflow:auto; font:12px/1.5 Consolas, monospace; white-space:pre-wrap; margin:8px 0 0; }
+.script + .script { margin-top:14px; padding-top:14px; border-top:2px dashed var(--soft); }
+.script pre { background:var(--bg); color:var(--ink); font:15px/1.6 var(--font); border:2px solid var(--soft); }
+/* library */
+.tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:18px; }
+.tools input { width:220px; } .tools select { width:auto; }
+.vgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:22px; }
+.vid { background:var(--paper); border:2px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; }
+.vid video { width:100%; aspect-ratio:9/16; background:#000; display:block; object-fit:contain; border-bottom:2px solid var(--line); }
+.vid.land { grid-column:span 2; } .vid.land video { aspect-ratio:16/9; }
+.vid .meta { padding:12px 14px 14px; display:grid; gap:8px; }
+.vid .t { font-weight:700; line-height:1.35; }
+.tag { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 8px; border:1.5px solid var(--line); border-radius:var(--pill); margin-right:4px; }
+.tag.k2 { background:var(--ink); color:var(--paper); }
+.vid .btns { display:flex; gap:4px; flex-wrap:wrap; }
+.vid .btns button { border:0; background:var(--sunk); border-radius:var(--r-sm); padding:5px 9px; font-size:12.5px; font-weight:600; cursor:pointer; }
+.vid .btns button:hover { background:var(--ink); color:var(--paper); } .vid .btns button.del:hover { background:var(--bad); color:#fff; }
+footer { margin-top:72px; border-top:2px solid var(--line); background:var(--paper); }
+footer .wrap { display:flex; gap:24px; flex-wrap:wrap; padding:26px 24px 34px; font-size:14px; }
+footer b { font-family:var(--head); } footer .hint { margin-top:4px; } footer .col { min-width:220px; }
+footer a { cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+/* settings */
+dialog { background:var(--paper); color:var(--ink); border:2px solid var(--line); border-radius:var(--r); padding:0; width:min(860px,94vw); box-shadow:8px 8px 0 var(--ink); }
+dialog::backdrop { background:rgba(20,14,10,.5); }
+.set { display:grid; grid-template-columns:200px 1fr; min-height:540px; }
+.set-nav { border-right:2px solid var(--line); padding:20px 12px; display:flex; flex-direction:column; gap:2px; background:var(--bg); }
+.set-nav h3 { font-size:19px; margin:0 8px 14px; }
+.set-nav button { text-align:left; border:0; background:transparent; padding:9px 10px; border-radius:var(--r-sm); cursor:pointer; font-weight:600; color:var(--dim); }
+.set-nav button.on { background:var(--ink); color:var(--paper); }
+.set-body { padding:24px 28px 20px; display:flex; flex-direction:column; max-height:min(700px,86vh); }
+.pane { display:none; overflow:auto; flex:1; padding:2px 4px 2px 2px; } .pane.on { display:block; }
+.pane h4 { font:900 20px var(--head); margin:0 0 4px; }
+.pane label.f { display:block; font-weight:700; font-size:13.5px; margin:16px 0 6px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+.row { display:flex; gap:14px; align-items:center; padding:12px 0; border-bottom:2px dashed var(--soft); } .row:last-child { border-bottom:0; } .row div { flex:1; } .row b { display:block; font-size:14.5px; } .row small { color:var(--dim); }
+.toggle { appearance:none; width:44px; height:24px; border:2px solid var(--line); border-radius:var(--pill); background:var(--sunk); position:relative; cursor:pointer; flex:none; margin:0; }
+.toggle::after { content:''; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:var(--pill); background:var(--ink); transition:left .15s; }
+.toggle:checked { background:var(--accent); } .toggle:checked::after { left:22px; background:var(--paper); }
+.swatches { display:flex; gap:10px; flex-wrap:wrap; } .swatches button { width:36px; height:36px; border-radius:var(--r-sm); border:2px solid var(--line); cursor:pointer; }
+.swatches button.on { box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--ink); }
+.choice { display:flex; gap:12px; align-items:flex-start; border:2px solid var(--soft); border-radius:var(--r-sm); padding:12px 14px; cursor:pointer; margin-top:10px; }
+.choice.on { border-color:var(--line); background:var(--sunk); } .choice input { width:auto; margin-top:4px; } .choice b { display:block; } .choice small { color:var(--dim); }
+.choice.off { opacity:.55; cursor:not-allowed; }
+.profile { display:flex; gap:14px; align-items:center; padding:14px; border:2px solid var(--soft); border-radius:var(--r-sm); margin:14px 0 2px; } .profile b { display:block; font-size:17px; }
+.kv { display:grid; grid-template-columns:150px 1fr; gap:8px 14px; font-size:14px; margin-top:12px; } .kv span:nth-child(odd) { color:var(--dim); } .kv code { font:12.5px Consolas, monospace; word-break:break-all; }
+.set-foot { display:flex; gap:10px; justify-content:flex-end; padding-top:14px; margin-top:12px; border-top:2px solid var(--line); }
+.toast { position:fixed; bottom:24px; left:50%; transform:translate(-50%, 8px); background:var(--ink); color:var(--paper); padding:10px 18px; border-radius:var(--r-sm); opacity:0; transition:all .2s; pointer-events:none; z-index:80; font-weight:600; max-width:90vw; }
+.toast.on { opacity:1; transform:translate(-50%, 0); }
+@media (max-width:900px){ .desk { grid-template-columns:1fr; } nav.links { display:none; } .vid.land { grid-column:span 1; } .steps { grid-template-columns:repeat(3,1fr); } .set { grid-template-columns:1fr; } .set-nav { flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:2px solid var(--line); } .grid2 { grid-template-columns:1fr; } .brand small { display:none; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#make"><img src="/logo.png" alt=""><span><b id="appName">BlockReels</b><small>by TopMark Studios</small></span></a>
+  <nav class="links"><a href="#make">Make</a><a href="#scriptsSec" id="scriptsLink" hidden>Scripts<span class="n" id="scriptsN">0</span></a><a href="#library">Library</a></nav>
+  <span class="grow"></span>
+  <button class="sister" id="sisterBtn" hidden title="Open the sister app in a new tab"><img src="/sister.png" alt=""><span id="sisterName">BlockReels</span><span class="ext">↗</span></button>
+  <button class="btn plain" id="settingsBtn">Settings</button>
+  <button class="avatar" id="navAvatar" title="Account">?</button>
+</div></header>
+
+<main class="wrap">
+  <div id="banners"></div>
+
+  <div class="desk" id="make">
+    <div class="panel">
+      <h1>New video</h1>
+      <p class="sub" id="makeSub">Describe what happens. The script, voice, animation and render are done for you.</p>
+      <textarea id="idea" placeholder="e.g. A baker accidentally saves a town"></textarea>
+      <p class="try" id="ideas"></p>
+      <div class="opts">
+        <div class="opt"><label>Kind</label><div class="seg" id="typeSeg"></div></div>
+        <div class="opt" id="aspectOpt"><label>Shape</label><div class="seg" id="aspectSeg"><button data-v="portrait">Vertical</button><button data-v="landscape">Landscape</button></div></div>
+        <div class="opt" id="voiceOpt"><label>Voice</label><div class="seg" id="voiceSeg"><button data-v="ai">Narrator</button><button data-v="mine">Mine</button></div></div>
+      </div>
+      <div class="go"><button class="btn primary big" id="makeBtn">Make video</button><button class="btn" id="dailyBtn">Make today's two</button><span class="hint" id="makeHint"></span></div>
+    </div>
+    <div class="panel latest">
+      <h2>Latest</h2>
+      <div id="latest"><div class="empty">Your newest video will play here.</div></div>
+      <div class="stats"><div><b id="sAll">0</b><span>videos</span></div><div><b id="sWeek">0</b><span>this week</span></div><div><b id="sSize">0</b><span>GB on disk</span></div></div>
+    </div>
+  </div>
+
+  <section class="sec" id="scriptsSec" hidden>
+    <div class="sec-head"><h2>Scripts to record</h2><span class="hint">Read each numbered paragraph with a one-second pause between them, then upload the recording (mp3, m4a or wav).</span></div>
+    <div class="panel" id="scripts"></div>
+  </section>
+
+  <section class="sec" id="progressSec" hidden>
+    <div class="panel">
+      <div style="display:flex;gap:12px;align-items:center"><h3 style="flex:1;font-size:19px" id="jobLabel">Working…</h3><button class="btn sm danger" id="stopBtn">Stop</button></div>
+      <div class="steps" id="steps"></div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="statusline" id="statusLine"></div>
+      <details><summary>Full log</summary><pre id="log"></pre></details>
+    </div>
+  </section>
+
+  <section class="sec" id="library">
+    <div class="sec-head"><h2>Library</h2><span class="hint" id="vidCount"></span></div>
+    <div class="tools">
+      <div class="seg" id="vFilter" style="width:auto"></div>
+      <span class="grow"></span>
+      <input id="vSearch" placeholder="Search titles">
+      <select id="vSort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">A to Z</option></select>
+      <button class="btn sm" id="folderBtn">Open folder</button>
+    </div>
+    <div class="vgrid" id="grid"></div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <div class="col"><b id="footName">FlatReels</b> is a TopMark Studios project.<div class="hint" id="footTag"></div></div>
+  <div class="col"><b>TopMark Studios</b><div class="hint">FlatReels · BlockReels</div><div class="hint" id="footSister"></div></div>
+  <div class="col grow" style="text-align:right"><div class="hint">Runs on this PC. Nothing is posted for you.</div><div class="hint">© <span id="year"></span> TopMark Studios</div></div>
+</div></footer>
+
+<dialog id="settings"><div class="set">
+  <div class="set-nav" id="setNav">
+    <h3>Settings</h3>
+    <button data-p="account" class="on">Account</button>
+    <button data-p="prefs">Preferences</button>
+    <button data-p="look">Appearance</button>
+    <button data-p="ai">AI &amp; voices</button>
+    <button data-p="about">About</button>
+  </div>
+  <div class="set-body">
+    <div class="pane on" data-p="account">
+      <h4>Account</h4><p class="hint">Your TopMark details, shared by FlatReels and BlockReels on this PC. Nothing is sent anywhere.</p>
+      <div class="profile"><div class="avatar big" id="pAvatar">?</div><div><b id="pName">Your name</b><span class="hint" id="pChannel">Add your channel below</span></div></div>
+      <div class="grid2">
+        <div><label class="f">Your name</label><input id="aName" maxlength="60" placeholder="e.g. Sam"></div>
+        <div><label class="f">Channel name</label><input id="aChannel" maxlength="80" placeholder="e.g. Fun Facts Daily"></div>
+        <div><label class="f">Channel handle</label><input id="aHandle" maxlength="40" placeholder="@yourchannel"></div>
+        <div><label class="f">Email (optional)</label><input id="aEmail" type="email" maxlength="120" placeholder="you@example.com"></div>
+      </div>
+    </div>
+    <div class="pane" data-p="prefs">
+      <h4>Preferences</h4><p class="hint">What New video starts with, and small habits of the app.</p>
+      <div class="grid2">
+        <div><label class="f">Default kind</label><div class="seg" id="pType"></div></div>
+        <div id="pAspectBox"><label class="f">Default shape</label><div class="seg" id="pAspect"><button data-v="portrait">Vertical</button><button data-v="landscape">Landscape</button></div></div>
+        <div id="pVoiceBox"><label class="f">Default voice</label><div class="seg" id="pVoice"><button data-v="ai">Narrator</button><button data-v="mine">Mine</button></div></div>
+      </div>
+      <div style="margin-top:10px">
+        <div class="row"><div><b>Idea suggestions</b><small>A few example ideas under the text box</small></div><input type="checkbox" class="toggle" id="pIdeas"></div>
+        <div class="row"><div><b>Ask before deleting</b><small>A safety question before a video is removed</small></div><input type="checkbox" class="toggle" id="pConfirm"></div>
+        <div class="row"><div><b>Notification when done</b><small>A Windows notification when this tab is in the background</small></div><input type="checkbox" class="toggle" id="pNotify"></div>
+        <div class="row"><div><b>Chime when done</b><small>A short sound</small></div><input type="checkbox" class="toggle" id="pSound"></div>
+      </div>
+    </div>
+    <div class="pane" data-p="look">
+      <h4>Appearance</h4><p class="hint">Shows straight away. Saved in this browser.</p>
+      <label class="f">Accent colour</label><div class="swatches" id="swatches"></div>
+      <label class="f">Mode</label><div class="seg" id="swMode"><button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="system">Same as Windows</button></div>
+      <label class="f">Corners</label><div class="seg" id="swCorners"><button data-v="square">Sharp</button><button data-v="default">Standard</button><button data-v="round">Round</button></div>
+      <label class="f">Text size</label><div class="seg" id="swText"><button data-v="small">Small</button><button data-v="normal">Normal</button><button data-v="large">Large</button></div>
+      <div class="row" style="margin-top:8px"><div><b>Motion</b><small>Button presses and small transitions</small></div><input type="checkbox" class="toggle" id="swMotion"></div>
+    </div>
+    <div class="pane" data-p="ai">
+      <h4>AI &amp; voices</h4><p class="hint">The AI only writes the script. Voices and animation run on this PC.</p>
+      <label class="f">Who writes the scripts</label>
+      <label class="choice" id="cRelay"><input type="radio" name="aiw" value="relay"><span><b>TopMark AI</b><small id="cRelayHint">No key needed. A daily allowance of free scripts from TopMark Studios.</small></span></label>
+      <label class="choice" id="cOwn"><input type="radio" name="aiw" value="own"><span><b>My own AI key</b><small>Gemini (free key at aistudio.google.com), Claude or OpenAI. No daily limit.</small></span></label>
+      <div id="ownBox">
+        <div class="grid2">
+          <div><label class="f">Provider</label><select id="sProvider"><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI</option></select></div>
+          <div><label class="f">Model (empty = default)</label><input id="sModel" placeholder="default"></div>
+        </div>
+        <label class="f">API key</label><input id="sKey" type="password" autocomplete="off" placeholder="Paste your key">
+        <div class="hint" id="sKeyHint" style="margin-top:6px"></div>
+      </div>
+      <label class="f">Voices</label>
+      <select id="sVoice"><option value="kokoro">Kokoro (free, runs on this PC)</option><option value="elevenlabs">ElevenLabs (your ElevenLabs key)</option></select>
+      <div id="elevenBox" hidden>
+        <label class="f">ElevenLabs API key</label><input id="sEKey" type="password" autocomplete="off" placeholder="Paste your ElevenLabs key">
+        <div class="hint" id="sEKeyHint" style="margin-top:6px"></div>
+        <label class="f">ElevenLabs model</label>
+        <select id="sEModel"><option value="eleven_multilingual_v2">Multilingual v2 (best quality)</option><option value="eleven_flash_v2_5">Flash v2.5 (half the credits)</option></select>
+      </div>
+      <div id="renderBox"><label class="f">Where videos are drawn</label><div class="seg" id="sRender"><button data-v="auto">Automatic</button><button data-v="github">On GitHub</button><button data-v="pc">On this PC</button></div></div>
+      <select id="sQuality" hidden><option value="auto">Auto</option><option value="gpu">Best</option><option value="medium">Medium</option><option value="fast">Fast</option></select>
+    </div>
+    <div class="pane" data-p="about">
+      <h4>About</h4>
+      <p id="aboutText"></p>
+      <div class="kv"><span>Videos folder</span><code id="kOut"></code><span>Address</span><code id="kAddr"></code><span>Sister app</span><code id="kSister"></code></div>
+      <p class="hint" style="margin-top:18px">© <span class="yr"></span> TopMark Studios. Original characters only. Nothing is ever uploaded or posted for you.</p>
+    </div>
+    <div class="set-foot"><button class="btn plain" id="sCancel">Cancel</button><button class="btn primary" id="sSave">Save</button></div>
+  </div>
+</div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+let st = null, app = null, type = '', voice = 'ai', aspect = 'portrait', logLines = [], vids = [], vf = 'all', online = true, first = true;
+const STEPS = [['script','Script'],['voices','Voice'],['check','Checking'],['render','Rendering'],['done','Done']];
+const IDEAS = { story: ['A baker accidentally saves a town','A lost sailor finds an island that is not on any map','The mistake that invented potato chips','A king bans laughing'],
+  fact: ['Why the Moon has phases','How volcanoes erupt','What happens near a black hole','How bees make honey'],
+  funny: ['Dad tries to cook dinner without a recipe','The class pet escapes during a test','Grandma discovers voice messages','Two brothers fight over the last slice'],
+  informative: ['Why we yawn','How planes stay in the air','Why the sea is salty','How the heart pumps blood'] };
+const COPY = { flatreels: { sub: 'Describe what happens. The script, narration, cut-out animation and render are done for you. Videos run 2 to 3 minutes.', tag: '2D paper-cutout cartoons, vertical or landscape.' },
+  blockreels: { sub: 'Describe what happens. The script, voices, 3D animation and render are done for you. Shorts run 60 to 80 seconds.', tag: '3D blocky-character Shorts.' } };
+const prefs = () => (st && st.prefs) || { ideas:true, confirmDelete:true, notify:true, sound:false };
+$('year').textContent = new Date().getFullYear(); document.querySelectorAll('.yr').forEach(e => e.textContent = new Date().getFullYear());
+
+/* ---------- appearance (saved in this browser) ---------- */
+const PRESETS = { flatreels: [['#ff5a2e','Reel orange'],['#2e7dff','Block blue'],['#e63946','Tomato'],['#2a9d8f','Teal'],['#7b5cd6','Violet'],['#d4a017','Mustard'],['#2a1c13','Ink']],
+  blockreels: [['#2e7dff','Block blue'],['#ff5a2e','Reel orange'],['#00a86b','Green'],['#e63946','Red'],['#7b5cd6','Violet'],['#f2b705','Yellow'],['#111216','Black']] };
+const darkQ = matchMedia('(prefers-color-scheme: dark)');
+let look = null;
+function applyLook(){ const r = document.documentElement, id = r.dataset.app; const list = PRESETS[id];
+  if (!look) look = Object.assign({ accent:list[0][0], mode:'light', corners:'default', text:'normal', motion:true }, JSON.parse(localStorage.getItem('tm-look-' + id) || '{}'));
+  r.style.setProperty('--accent', look.accent); r.style.setProperty('--on-accent', ['#f2b705','#d4a017'].includes(look.accent) ? '#111' : '#fff');
+  r.dataset.mode = look.mode === 'system' ? (darkQ.matches ? 'dark' : 'light') : look.mode; r.dataset.corners = look.corners; r.dataset.text = look.text; r.dataset.motion = look.motion ? 'on' : 'off';
+  $('swatches').innerHTML = list.map(([c,n]) => `<button title="${n}" data-c="${c}" style="background:${c}" class="${c===look.accent?'on':''}"></button>`).join('');
+  segPick('swMode', look.mode); segPick('swCorners', look.corners); segPick('swText', look.text); $('swMotion').checked = look.motion;
+  localStorage.setItem('tm-look-' + id, JSON.stringify(look)); }
+darkQ.addEventListener('change', () => look && applyLook());
+$('swatches').onclick = e => { if (e.target.dataset.c) { look.accent = e.target.dataset.c; applyLook(); } };
+for (const [id, k] of [['swMode','mode'],['swCorners','corners'],['swText','text']]) $(id).onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { look[k] = v; applyLook(); } };
+$('swMotion').onchange = () => { look.motion = $('swMotion').checked; applyLook(); };
+
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),3200); }
+const offline = () => `${app ? app.name : 'The app'} is not running. Double-click “Start ${app ? app.name : 'FlatReels'}” on your PC, then reload this page.`;
+async function api(p, b){ let r; try { r = await fetch(p, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(b||{}) }); } catch { throw new Error(offline()); }
+  const j = await r.json().catch(()=>({})); if (!r.ok) throw new Error(j.error||'Something went wrong'); return j; }
+function segPick(id, val){ for (const b of $(id).children) b.classList.toggle('on', b.dataset.v===val); }
+const segFill = (id, kinds) => $(id).innerHTML = kinds.map(([v,n]) => `<button data-v="${v}">${n}</button>`).join('');
+
+/* ---------- app identity ---------- */
+function setApp(){ app = st.app; const r = document.documentElement; if (r.dataset.app !== app.id) look = null; r.dataset.app = app.id; applyLook();
+  document.title = `${app.name} · TopMark Studios`; $('appName').textContent = app.name; $('footName').textContent = app.name; $('footTag').textContent = COPY[app.id].tag; $('makeSub').textContent = COPY[app.id].sub;
+  $('sisterName').textContent = st.sister.name; $('sisterBtn').hidden = !st.sister.installed; $('footSister').innerHTML = st.sister.installed ? `Sister project: <a id="footSisterLink">${esc(st.sister.name)}</a>` : '';
+  if ($('footSisterLink')) $('footSisterLink').onclick = openSister;
+  segFill('typeSeg', app.kinds); segFill('pType', app.kinds);
+  $('vFilter').innerHTML = `<button data-v="all">All <small id="nAll"></small></button>` + app.kinds.map(([v,n]) => `<button data-v="${v}">${n} <small id="n_${v}"></small></button>`).join('') + (app.landscape ? `<button data-v="land">Landscape <small id="n_land"></small></button>` : '');
+  segPick('vFilter', vf);
+  $('aspectOpt').hidden = !app.landscape; $('voiceOpt').hidden = !app.ownVoice; $('pAspectBox').hidden = !app.landscape; $('pVoiceBox').hidden = !app.ownVoice;
+  $('aboutText').textContent = `${app.name} makes ${COPY[app.id].tag.charAt(0).toLowerCase() + COPY[app.id].tag.slice(1)} It is a TopMark Studios project, alongside ${st.sister.name}.`; }
+async function openSister(){ const btn = $('sisterBtn'); btn.disabled = true; const w = window.open('about:blank', '_blank');
+  try { const j = await api('/api/sister'); if (w) w.location = j.url; else location.href = j.url; } catch(e) { if (w) w.close(); toast(e.message); } btn.disabled = false; }
+$('sisterBtn').onclick = openSister;
+
+/* ---------- make ---------- */
+function renderMake(){ if (!app) return;
+  if (!app.landscape) aspect = 'portrait'; if (!app.ownVoice) voice = 'ai'; if (!app.kinds.some(k => k[0]===type)) type = app.kinds[0][0];
+  segPick('typeSeg', type); segPick('aspectSeg', aspect); segPick('voiceSeg', voice);
+  $('makeBtn').textContent = voice==='mine' ? 'Write the script' : 'Make video';
+  const where = st.settings.drawsOnGitHub ? 'on GitHub' : 'on this PC';
+  $('makeHint').textContent = voice==='mine' ? 'You record it, then upload it below.' : `${aspect==='landscape' ? '16:9' : '9:16'}, drawn ${where}.`;
+  const ideas = prefs().ideas ? IDEAS[type] || [] : []; $('ideas').hidden = !ideas.length;
+  $('ideas').innerHTML = ideas.length ? 'Try: ' + ideas.map((i,n) => `<button data-i="${n}">${esc(i)}</button>`).join(', ') : '';
+  setBusy(); }
+$('ideas').onclick = e => { const n = e.target.dataset.i; if (n != null) { $('idea').value = IDEAS[type][n]; $('idea').focus(); } };
+$('typeSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { type=v; renderMake(); } };
+$('aspectSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { aspect=v; renderMake(); } };
+$('voiceSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { voice=v; renderMake(); } };
+
+async function loadScripts(){ let list=[]; try { list = await (await fetch('/api/scripts')).json(); } catch {}
+  $('scriptsSec').hidden = !list.length; $('scriptsLink').hidden = !list.length; $('scriptsN').textContent = list.length; const box=$('scripts'); box.innerHTML='';
+  for (const sc of list) { const el=document.createElement('div'); el.className='script';
+    el.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><b style="flex:1" class="t"></b><button class="btn sm sm1">Show script</button></div><pre hidden></pre>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" style="width:auto;flex:1;min-width:220px"><button class="btn sm primary up">Upload and make</button><button class="btn sm ai">Use the narrator</button><button class="btn sm plain danger x">Hide</button></div>`;
+    el.querySelector('.t').textContent = sc.title; el.querySelector('pre').textContent = sc.script;
+    el.querySelector('.sm1').onclick = () => { const pre=el.querySelector('pre'); pre.hidden=!pre.hidden; };
+    el.querySelector('.up').onclick = async () => { const f = el.querySelector('input').files[0]; if (!f) return toast('Choose your recording first');
+      toast('Uploading your recording…'); try { let r; try { r = await fetch('/api/voiceover?p='+encodeURIComponent(sc.name), { method:'POST', headers:{'x-filename': f.name, 'content-type':'application/octet-stream'}, body:f }); } catch { throw new Error(offline()); } const j = await r.json().catch(()=>({})); if (!r.ok) throw new Error(j.error||'Upload failed'); } catch(e){ toast(e.message); } };
+    el.querySelector('.ai').onclick = () => run('/api/build', { project: sc.name });
+    el.querySelector('.x').onclick = async () => { await run('/api/forget', { project: sc.name }); loadScripts(); };
+    box.append(el); } }
+
+function banners(){
+  const el=$('banners'); el.innerHTML='';
+  if (!online) { el.innerHTML = `<div class="banner bad"><div class="grow"><b>${esc(app ? app.name : 'The app')} is not running.</b> Double-click “Start ${esc(app ? app.name : 'FlatReels')}” on your PC and keep its black window open, then reload this page.</div><button class="btn sm" onclick="location.reload()">Reload</button></div>`; return; }
+  if (!st) return;
+  if (!st.models) el.insertAdjacentHTML('beforeend', `<div class="banner"><div class="grow"><b>The voice needs a one-time download</b> (about 330 MB).</div><button class="btn sm primary" onclick="run('/api/setup')">Download</button></div>`);
+  if (!st.settings.canWrite) el.insertAdjacentHTML('beforeend', `<div class="banner bad"><div class="grow"><b>Nothing can write scripts yet.</b> Add an AI key in Settings${st.settings.relayReady ? ' or switch on TopMark AI' : ''}.</div><button class="btn sm" onclick="openSettings('ai')">Open Settings</button></div>`);
+}
+function setBusy(){ if (!st) return; const busy = st.busy, ready = st.models && st.settings.canWrite;
+  for (const id of ['makeBtn','dailyBtn']) $(id).disabled = !online || busy || !ready; $('stopBtn').hidden = !busy; if (busy) { $('progressSec').hidden=false; $('jobLabel').textContent = st.job.label; } }
+
+// turn log lines into the friendly step display
+function progress(){
+  let step = null, pct = 0, msg = '', err = false, finished = false;
+  for (const l of logLines) {
+    if (/writing a (story|fact|funny|informative) script/.test(l)) { step='script'; pct=0; msg='Writing the script…'; }
+    else if (/script written:/.test(l)) { step='done'; pct=100; msg='Script ready. It is under “Scripts to record”.'; }
+    else if (/make the story (longer|shorter)/.test(l)) msg = 'Adjusting the length…';
+    else if (/cutting your recording|recording imported/.test(l)) { step='voices'; msg='Lining your voice up with the scenes…'; }
+    else if (/AI request failed/.test(l)) msg = 'The AI is busy, trying again shortly…';
+    else if (/too short|asking for a longer|not valid/.test(l)) msg = 'Improving the script…';
+    else if (/recording the narrator|recording voices/.test(l)) { step='voices'; msg='Recording the voices…'; }
+    else if (/credits used up|rejected the key/.test(l)) msg='ElevenLabs is not available, using the free voice…';
+    else if (/learning \d+ new word/.test(l)) msg='Teaching the voice some new words…';
+    else if (/checking for clipping/.test(l)) { step='check'; msg='Checking every scene…'; }
+    else if (/restage/.test(l)) msg='Fixing a few scenes…';
+    else if (/^\S+\s+rendering /.test(l)) { step='render'; msg=/GitHub/.test(l) ? 'Sending it to GitHub to be drawn…' : 'Drawing the video on this PC…'; }
+    else if (/sending the job to GitHub|making the soundtrack/.test(l)) { step='render'; msg='Sending it to GitHub to be drawn…'; }
+    else if (/GitHub: waiting/.test(l)) { step='render'; msg='Waiting for a free GitHub computer…'; }
+    else if (/downloading the video from GitHub/.test(l)) { step='render'; pct=99; msg='Downloading the finished video…'; }
+    else if (/(\d+)%\s+~(\d+) min left/.test(l)) { const m=l.match(/(\d+)%\s+~(\d+) min left/); pct=+m[1]; msg=`${/downloading/.test(l)?'Downloading':/GitHub/.test(l)?'GitHub is drawing':'Drawing'}: ${m[1]}%, about ${m[2]} min left`; }
+    else if (/done: /.test(l)) { step='done'; pct=100; msg='Finished. It is at the top of your library.'; }
+    else if (/downloading|unpacking/.test(l)) { msg = l.replace(/^\S+\s+/,''); }
+    if (/ERROR:|✖/.test(l)) { err = true; const m = l.match(/ERROR:\s*(.*)/); if (m) msg = m[1]; }
+    if (/✔ finished|■ stopped/.test(l)) finished = true;
+    if (/■ stopped/.test(l)) msg = 'Stopped.';
+  }
+  const idx = STEPS.findIndex(s=>s[0]===step);
+  $('steps').innerHTML = STEPS.map(([k,n],i)=>`<div class="step ${i<idx||(k==='done'&&step==='done')?'ok':i===idx?'now':''}">${i<idx||(k==='done'&&step==='done')?'✓ ':''}${n}</div>`).join('');
+  const base = { script:5, voices:20, check:35, render:40, done:100 }[step] || 0;
+  $('barFill').style.width = (step==='render' ? 40 + pct*0.6 : base) + '%';
+  $('statusLine').textContent = msg || (finished ? 'Finished.' : 'Starting…'); $('statusLine').classList.toggle('err', err);
+  $('log').textContent = logLines.join('\n'); $('log').scrollTop = 1e9;
+  return { err };
+}
+
+async function run(p, b){ try { await api(p, b); if (['/api/make','/api/script','/api/daily','/api/build'].includes(p)) setTimeout(() => $('progressSec').scrollIntoView(), 300); } catch(e){ toast(e.message); } }
+$('makeBtn').onclick = () => { const idea=$('idea').value.trim(); if(!idea) return toast('Describe your idea first'); run(voice==='mine' ? '/api/script' : '/api/make', { idea, type, aspect }); };
+$('dailyBtn').onclick = () => { if (confirm(`Make two new videos now (${app.daily}) on topics the AI picks?`)) run('/api/daily'); };
+$('stopBtn').onclick = () => { if (confirm('Stop making this video?')) run('/api/stop'); };
+$('folderBtn').onclick = () => run('/api/open', {});
+
+/* ---------- library ---------- */
+function parseUpload(t){ const g = k => (t.match(new RegExp(k+':\\n([\\s\\S]*?)(\\n\\n[A-Z]+:|$)'))||[])[1]?.trim()||''; return { title:g('TITLE'), description:g('DESCRIPTION'), tags:g('TAGS') }; }
+async function copy(t, what){ try { await navigator.clipboard.writeText(t); toast(what+' copied'); } catch { prompt('Copy this:', t); } }
+const titleOf = v => parseUpload(v.upload||'').title || v.title;
+const kindName = v => (app.kinds.find(k => k[0]===v.type) || app.kinds[0])[1];
+async function loadVideos(){ try { vids = await (await fetch('/api/videos')).json(); } catch { vids = []; }
+  if (!app) return; const set = (id, n) => { if ($(id)) $(id).textContent = n; };
+  set('nAll', vids.length); for (const [k] of app.kinds) set('n_'+k, vids.filter(v=>v.type===k).length); set('n_land', vids.filter(v=>v.landscape).length);
+  $('sAll').textContent = vids.length; $('sWeek').textContent = vids.filter(v => Date.now() - v.mtime < 7*864e5).length; $('sSize').textContent = (vids.reduce((s,v)=>s+v.size,0)/1e9).toFixed(1);
+  const v = vids[0]; $('latest').innerHTML = v ? `<video controls preload="metadata" src="/video/${encodeURIComponent(v.file)}#t=1.5" style="${v.landscape?'':'aspect-ratio:9/16;max-height:440px;width:auto;max-width:100%;margin:0 auto'}"></video><div class="t">${esc(titleOf(v))}</div><div class="hint">${esc(kindName(v))} · ${esc(v.date)}</div>` : `<div class="empty">Your newest video will play here.</div>`;
+  drawVideos(); }
+function drawVideos(){ if (!app) return;
+  const q = $('vSearch').value.trim().toLowerCase();
+  let list = vids.filter(v => (vf==='all' || (vf==='land' ? v.landscape : v.type===vf)) && (!q || (titleOf(v) + ' ' + v.title).toLowerCase().includes(q)));
+  const sort = $('vSort').value; list.sort((a,b) => sort==='old' ? a.mtime-b.mtime : sort==='az' ? titleOf(a).localeCompare(titleOf(b)) : b.mtime-a.mtime);
+  const g=$('grid'); g.innerHTML=''; $('vidCount').textContent = list.length === vids.length ? `${vids.length} videos` : `${list.length} of ${vids.length} videos`;
+  if (!list.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1">${vids.length ? 'Nothing matches that.' : online ? 'No videos yet.' : 'Start the app to see your videos.'}</div>`; return; }
+  for (const v of list) {
+    const u = parseUpload(v.upload||''); const el=document.createElement('div'); el.className='vid' + (v.landscape ? ' land' : '');
+    el.innerHTML = `<video controls preload="metadata" src="/video/${encodeURIComponent(v.file)}#t=1.5"></video>
+      <div class="meta"><div><span class="tag k2">${esc(kindName(v))}</span>${v.landscape?'<span class="tag">16:9</span>':''}<span class="hint">${esc(v.date)} · ${(v.size/1e6).toFixed(0)} MB</span></div>
+      <div class="t"></div><div class="btns"></div></div>`;
+    el.querySelector('.t').textContent = u.title || v.title;
+    const btns = el.querySelector('.btns'); const add=(n,f,c)=>{ const b=document.createElement('button'); b.textContent=n; if(c) b.className=c; b.onclick=f; btns.append(b); };
+    if (u.title) add('Title', ()=>copy(u.title,'Title')); if (u.description) add('Description', ()=>copy(u.description,'Description')); if (u.tags) add('Tags', ()=>copy(u.tags,'Tags'));
+    add('Show file', ()=>run('/api/open',{file:v.file}));
+    add('Delete', async()=>{ if(!prefs().confirmDelete || confirm('Delete this video?')){ await run('/api/delete',{file:v.file}); loadVideos(); } }, 'del');
+    g.append(el);
+  }
+}
+$('vFilter').onclick = e => { const v=e.target.closest('button')?.dataset.v; if(!v) return; vf=v; segPick('vFilter', v); drawVideos(); };
+$('vSearch').oninput = drawVideos; $('vSort').onchange = drawVideos;
+
+/* ---------- account + settings ---------- */
+const initials = n => (String(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')) || '?';
+function showProfile(){ const p = st.profile; $('navAvatar').textContent = initials(p.name); $('navAvatar').title = p.name ? `${p.name} · Account` : 'Add your details'; }
+function livePreview(){ const n=$('aName').value.trim(), c=$('aChannel').value.trim(), h=$('aHandle').value.trim(); $('pAvatar').textContent = initials(n); $('pName').textContent = n || 'Your name'; $('pChannel').textContent = [c, h].filter(Boolean).join(' · ') || 'Add your channel below'; }
+['aName','aChannel','aHandle'].forEach(id => $(id).oninput = livePreview);
+let draft = {}, aiw = 'own';
+['pType','pAspect','pVoice','sRender'].forEach(id => $(id).onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { draft[id]=v; segPick(id, v); } });
+function showPane(p){ for (const b of $('setNav').querySelectorAll('button')) b.classList.toggle('on', b.dataset.p===p); for (const el of document.querySelectorAll('.pane')) el.classList.toggle('on', el.dataset.p===p); }
+$('setNav').onclick = e => { const p=e.target.closest('button')?.dataset.p; if (p) showPane(p); };
+function pickAi(v){ aiw = v; $('cRelay').classList.toggle('on', v==='relay'); $('cOwn').classList.toggle('on', v==='own'); document.querySelector(`input[name=aiw][value=${v}]`).checked = true; $('ownBox').hidden = v !== 'own'; }
+document.querySelectorAll('input[name=aiw]').forEach(r => r.onchange = () => pickAi(r.value));
+function openSettings(pane='account'){ if (!st) return toast(offline()); const s=st.settings, p=st.profile, pr=st.prefs;
+  $('aName').value=p.name; $('aChannel').value=p.channel; $('aHandle').value=p.handle; $('aEmail').value=p.email; livePreview();
+  draft = { pType:pr.type, pAspect:pr.aspect, pVoice:pr.voice, sRender:s.renderOn || 'auto' }; for (const [k,v] of Object.entries(draft)) segPick(k, v);
+  $('pIdeas').checked=pr.ideas; $('pConfirm').checked=pr.confirmDelete; $('pNotify').checked=pr.notify; $('pSound').checked=pr.sound;
+  $('cRelay').classList.toggle('off', !s.relayReady); $('cRelay').querySelector('input').disabled = !s.relayReady;
+  $('cRelayHint').textContent = s.relayReady ? 'No key needed. A daily allowance of free scripts from TopMark Studios.' : 'No key needed. Not switched on yet: TopMark Studios still has to put the service online.';
+  pickAi(s.relay ? 'relay' : 'own');
+  $('sProvider').value=s.provider||'gemini'; $('sModel').value=s.model||''; $('sQuality').value=s.quality||'auto'; $('sKey').value='';
+  $('sVoice').value=s.voiceEngine||'kokoro'; $('sEModel').value=s.elevenModel||'eleven_multilingual_v2'; $('sEKey').value=''; $('elevenBox').hidden = $('sVoice').value!=='elevenlabs';
+  $('sEKeyHint').textContent = s.hasElevenKey ? 'A key is saved. Leave this empty to keep it.' : 'Find it at elevenlabs.io → Developers → API keys.';
+  $('sKeyHint').textContent = s.hasKey ? 'A key is saved. Leave this empty to keep it.' : 'Get a free Gemini key at aistudio.google.com → Get API key.';
+  $('kOut').textContent = s.outputDir; $('kAddr').textContent = location.origin; $('kSister').textContent = st.sister.installed ? `${st.sister.name} (${st.sister.url})` : 'not installed';
+  showPane(pane); $('settings').showModal(); }
+$('pNotify').onchange = () => { if ($('pNotify').checked && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); };
+$('settingsBtn').onclick = () => openSettings(); $('navAvatar').onclick = () => openSettings('account');
+$('sVoice').onchange = () => $('elevenBox').hidden = $('sVoice').value!=='elevenlabs'; $('sCancel').onclick = () => $('settings').close();
+$('sSave').onclick = async () => { try {
+    if (aiw === 'relay' && st.settings.hasKey && !confirm('Switch to TopMark AI? Your own AI key will be removed from this app.')) return;
+    const r = await api('/api/settings', { provider:$('sProvider').value, model:$('sModel').value, apiKey: aiw==='own' ? $('sKey').value : '', removeKey: aiw==='relay', quality:$('sQuality').value, voiceEngine:$('sVoice').value, elevenKey:$('sEKey').value, elevenModel:$('sEModel').value, renderOn:draft.sRender,
+      profile:{ name:$('aName').value, channel:$('aChannel').value, handle:$('aHandle').value, email:$('aEmail').value },
+      prefs:{ type:draft.pType, aspect:draft.pAspect, voice:draft.pVoice, ideas:$('pIdeas').checked, confirmDelete:$('pConfirm').checked, notify:$('pNotify').checked, sound:$('pSound').checked } });
+    st = r; type = r.prefs.type; aspect = r.prefs.aspect; voice = r.prefs.voice;
+    $('sKey').value=''; $('sEKey').value=''; $('settings').close(); showProfile(); banners(); renderMake(); toast('Saved'); } catch(e){ toast(e.message); } };
+
+/* ---------- finished: notification + chime ---------- */
+function chime(){ try { const a = new AudioContext(); [660, 880].forEach((f,i) => { const o=a.createOscillator(), g=a.createGain(); o.frequency.value=f; o.connect(g); g.connect(a.destination); const t=a.currentTime+i*0.16; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.5); o.start(t); o.stop(t+0.55); }); } catch {} }
+function finishedAlert(ok){ const p = prefs(); if (p.sound) chime();
+  if (p.notify && 'Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(ok ? 'Your video is ready' : `${app.name} stopped`, { body: ok ? `Open ${app.name} to watch it.` : `Something went wrong. Open ${app.name} to see why.`, icon: '/logo.png' }); }
+
+const es = new EventSource('/api/events');
+es.onopen = () => { if (!online) { online = true; banners(); setBusy(); loadVideos(); loadScripts(); } };
+es.onmessage = e => { const d = JSON.parse(e.data); online = true;
+  if (d.history) { logLines = d.history.slice(); if (logLines.length) $('progressSec').hidden=false; }
+  if (d.line) logLines.push(d.line);
+  if (d.status) { st = d.status; if (first) { first = false; setApp(); type = st.prefs.type; aspect = st.prefs.aspect; voice = st.prefs.voice; loadVideos(); } showProfile(); banners(); renderMake(); }
+  let r; if (!$('progressSec').hidden) r = progress();
+  if (d.done) { loadVideos(); loadScripts(); finishedAlert(!(r && r.err)); }
+};
+es.onerror = () => { if (es.readyState !== 1) { online = false; banners(); setBusy(); } };
+applyLook(); loadScripts();
+</script>
+</body>
+</html>

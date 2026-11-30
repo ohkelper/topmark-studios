@@ -1,0 +1,25 @@
+{
+  "name": "blockreels",
+  "version": "1.0.0",
+  "description": "Prompt to finished 60-80 second 3D blocky-character Shorts, rendered on your own computer.",
+  "type": "module",
+  "bin": {
+    "blockreels": "bin/blockreels.js"
+  },
+  "scripts": {
+    "setup": "node bin/blockreels.js setup",
+    "make": "node bin/blockreels.js make",
+    "daily": "node bin/blockreels.js daily",
+    "ui": "node bin/ui.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "sherpa-onnx-node": "2.0.3",
+    "puppeteer": "^24.10.0",
+    "ffmpeg-static": "^5.2.0"
+  },
+  "license": "MIT",
+  "private": true
+}

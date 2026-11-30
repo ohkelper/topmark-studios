@@ -1,0 +1,25 @@
+{
+  "name": "flatreels",
+  "version": "1.0.0",
+  "description": "Prompt to finished 60-80 second 2D comic-cartoon Shorts (24 fps, animated on twos), rendered on your own computer.",
+  "type": "module",
+  "bin": {
+    "flatreels": "bin/flatreels.js"
+  },
+  "scripts": {
+    "setup": "node bin/flatreels.js setup",
+    "make": "node bin/flatreels.js make",
+    "daily": "node bin/flatreels.js daily",
+    "ui": "node bin/ui.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "sherpa-onnx-node": "2.0.3",
+    "puppeteer": "^24.10.0",
+    "ffmpeg-static": "^5.2.0"
+  },
+  "license": "MIT",
+  "private": true
+}

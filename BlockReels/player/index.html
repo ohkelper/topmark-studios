@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>@font-face{font-family:Montserrat;font-weight:900;src:url(/assets/fonts/montserrat-latin-900-normal.woff2) format('woff2')}@font-face{font-family:Montserrat;font-weight:800;src:url(/assets/fonts/montserrat-latin-800-normal.woff2) format('woff2')}html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:#000}canvas{position:absolute;left:0;top:0;width:720px;height:1280px}#gl{visibility:hidden}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.min.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+</head><body><canvas id="gl" width="720" height="1280"></canvas><canvas id="out" width="720" height="1280"></canvas>
+<script type="module">
+// Headless renderer page driven by the BlockReels CLI (src/render.js). Draws the 3D frame + captions into one canvas.
+import * as THREE from 'three';
+import { createRenderer, W, H } from '/engine/core.js';
+import { compile } from '/engine/director.js';
+import { checkClipping } from '/engine/check.js';
+import { createPost } from '/engine/post.js';
+import { createCanvasUI, drawUI } from '/shared/overlay.js';
+const q = new URLSearchParams(location.search); const dir = q.get('p');
+const sp = await (await fetch(`/projects/${dir}/screenplay.json`)).json();
+const voice = await (await fetch(`/projects/${dir}/voice.json`)).json();
+await document.fonts.load('900 46px Montserrat').catch(() => {});
+const renderer = createRenderer(document.getElementById('gl')); const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 2000);
+const ui = createUI_(); function createUI_() { return createCanvasUI(); }
+const film = await compile(sp, voice, scene, cam, ui);
+const quality = q.get('q') || 'high';
+const post = createPost(renderer, scene, cam, { quality: { high: 'high-nomsaa-smaa', gpu: 'high', medium: 'high-nomsaa-noenv', draft: 'fast-noenv' }[quality] || quality });
+const out = document.getElementById('out'), ctx = out.getContext('2d');
+window.frame = t => { ui.reset(); film.renderAt(t); post.render(); ctx.drawImage(document.getElementById('gl'), 0, 0, W, H); drawUI(ctx, ui, W, H); };
+window.frames = (t0, n, fps, quality = 0.92) => { const r = []; for (let i = 0; i < n; i++) { window.frame(t0 + i / fps); r.push(out.toDataURL('image/jpeg', quality).slice(23)); } return r; };
+window.clipScan = (step = 0.1) => { const res = []; for (let t = 0; t < film.total; t += step) { ui.reset(); film.renderAt(t); scene.updateMatrixWorld(true); for (const s of checkClipping(scene, cam)) res.push([+t.toFixed(2), s]); } return res; };
+window.sheet = (times, cols = 4) => { const w = 240, h = 427, rows = Math.ceil(times.length / cols); const c = document.createElement('canvas'); c.width = cols * w; c.height = rows * h; const g = c.getContext('2d');
+  times.forEach((t, i) => { window.frame(t); g.drawImage(out, (i % cols) * w, Math.floor(i / cols) * h, w, h); }); return c.toDataURL('image/jpeg', 0.85).slice(23); };
+window.cues = () => ({ total: film.total, lines: film.beats.filter(b => b.line).map(b => ({ idx: b.line.idx, start: b.line.start })),
+  music: film.scenes.map(s => ({ style: s.def.music || null, from: s.start, to: s.end })).filter(m => m.style),
+  sfx: film.beats.flatMap(b => (b.def.sfx || []).map(x => typeof x === 'string' ? { name: x, at: b.start } : { name: x.name, at: b.start + (x.at || 0), vol: x.vol })),
+  drops: film.beats.filter(b => String(b.def.shot || '').startsWith('meme') || (b.def.sfx || []).some(x => ['dundun', 'boom', 'crickets', 'scratch'].includes(typeof x === 'string' ? x : x.name))).map(b => ({ from: b.start, to: b.end })),
+  type: sp.type || 'funny' });
+window.__film = film; window.__cam = cam; window.__scene = scene; window.__THREE = THREE; // for inspection/tests
+window.TOTAL = film.total; window.ready = true;
+</script></body></html>

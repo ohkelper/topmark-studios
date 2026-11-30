@@ -1,0 +1,37 @@
+// Settings live in config.json next to package.json (created by `blockreels setup`). Environment variables override.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const P = (...a) => path.join(ROOT, ...a);
+
+const DEFAULTS = {
+  provider: 'gemini',               // 'gemini' | 'anthropic' | 'openai'
+  apiKey: '',                       // or set ANTHROPIC_API_KEY / OPENAI_API_KEY
+  model: '',                        // empty = provider default
+  quality: 'auto',                  // auto | draft | medium | high | gpu
+  gpu: 'auto',                      // auto | on | off  (on = use your graphics card through the browser)
+  threads: 0,                       // CPU threads for voices (0 = all cores)
+  chromePath: '',                   // optional: use an installed Chrome instead of the bundled one
+  outputDir: 'output',
+  renderOn: 'auto',                 // 'auto' = GitHub when this PC is set up for it (repo + gh logged in), 'github', or 'pc'
+  minSeconds: 60,
+  fps: 30,                          // 30 | 60  (60 = even smoother motion, but twice the render time: use it with a graphics card)
+  voiceEngine: 'kokoro',            // 'kokoro' (free, on your PC) | 'elevenlabs' (your ElevenLabs key) | 'pocket' (old)
+  elevenKey: '',                    // or set ELEVENLABS_API_KEY
+  elevenModel: 'eleven_multilingual_v2', // 'eleven_flash_v2_5' uses half the credits
+  elevenVoices: {},                 // optional: { "kid": "<voice id>", ... } to pick your own voices
+};
+export function loadConfig() {
+  let c = { ...DEFAULTS };
+  const f = P('config.json');
+  if (fs.existsSync(f)) { try { c = { ...c, ...JSON.parse(fs.readFileSync(f, 'utf8')) }; } catch (e) { throw new Error('config.json is not valid JSON: ' + e.message); } }
+  if (process.env.BLOCKREELS_PROVIDER) c.provider = process.env.BLOCKREELS_PROVIDER;
+  if (!c.apiKey) c.apiKey = ({ openai: process.env.OPENAI_API_KEY, gemini: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY, anthropic: process.env.ANTHROPIC_API_KEY })[c.provider] || '';
+  if (!c.elevenKey) c.elevenKey = process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_API_KEY || '';
+  if (!c.model) c.model = ({ anthropic: 'claude-sonnet-5-5', gemini: 'gemini-flash-latest' })[c.provider] || '';
+  return c;
+}
+export function saveConfig(c) { fs.writeFileSync(P('config.json'), JSON.stringify(c, null, 2)); }
+export const log = (...a) => console.log(new Date().toTimeString().slice(0, 8), ...a);

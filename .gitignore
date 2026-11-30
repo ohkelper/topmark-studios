@@ -1,0 +1,8 @@
+node_modules/
+models/
+projects/
+output/
+config.json
+log.json
+*.mp4
+*.wav

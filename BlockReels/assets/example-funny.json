@@ -1,0 +1,46 @@
+{
+  "title": "POV: the test is <y>TODAY</y>",
+  "prompt": "Two friends cram before their memorization test at the mosque",
+  "type": "funny",
+  "cast": {
+    "yusuf": { "preset": "student", "voice": "kid" },
+    "adam": { "preset": "kid", "voice": "friend", "outfit": { "shirt": "#ff8a2a" } },
+    "ustadh": { "preset": "imam", "voice": "dad" }
+  },
+  "scenes": [
+    {
+      "set": "courtyard", "time": "day", "music": "happy",
+      "start": { "yusuf": "bench_left", "adam": "offstage" },
+      "props": { "book": "yusuf" },
+      "beats": [
+        { "line": { "who": "yusuf", "text": "Okay. Ten lines, ten minutes. I can do this.", "caption": "Ten lines, <y>ten minutes.</y> I can do this.", "emotion": "nervous" }, "shot": "wide" },
+        { "do": [{ "who": "adam", "action": "enter", "from": "door", "to": { "near": "yusuf" } }], "sfx": ["footsteps"] },
+        { "line": { "who": "adam", "text": "Yusuf, why are you whispering to a book?", "caption": "Why are you <y>whispering</y> to a book?", "emotion": "curious" }, "do": [{ "who": "yusuf", "action": "face", "target": "adam" }], "shot": "two:adam:yusuf" },
+        { "line": { "who": "yusuf", "text": "Ustadh is testing us today. Every single word.", "caption": "Ustadh is testing us <y>today.</y> Every single word.", "emotion": "scared" }, "shot": "close:yusuf" },
+        { "line": { "who": "adam", "text": "Today?! I thought that was next week!", "caption": "<y>TODAY?!</y>", "emotion": "shock" }, "do": [{ "who": "adam", "action": "gesture", "name": "scared", "dur": 2 }], "shot": "meme:adam", "sfx": ["dundun"] },
+        { "line": { "who": "yusuf", "text": "Relax. My grandpa says, read it slowly, then say it out loud, three times.", "caption": "Read it <y>slowly,</y> then out loud, <y>three times.</y>", "emotion": "think" }, "do": [{ "who": "yusuf", "action": "gesture", "name": "point_up", "dur": 2 }], "shot": "medium:yusuf" },
+        { "line": { "who": "adam", "text": "Three times? I can barely say it once.", "caption": "I can barely say it <y>once.</y>", "emotion": "sad" }, "shot": "close:adam", "sfx": ["trombone"] },
+        { "line": { "who": "yusuf", "text": "Then we practice together. You read, I listen.", "caption": "We practice <y>together.</y>", "emotion": "happy" }, "do": [{ "who": "yusuf", "action": "give", "prop": "book", "to": "adam" }], "shot": "two:yusuf:adam" },
+        { "line": { "who": "adam", "text": "Deal. But if I mess up, you laugh quietly, okay?", "caption": "If I mess up, laugh <y>quietly.</y>", "emotion": "nervous" }, "shot": "medium:adam" }
+      ]
+    },
+    {
+      "set": "mosque", "time": "day", "music": "lofi", "title_card": "10 MINUTES LATER...",
+      "start": { "ustadh": "imam", "yusuf": "desk_left", "adam": "desk_right" },
+      "beats": [
+        { "line": { "who": "ustadh", "text": "Alright, everyone. Who would like to go first?", "caption": "Who would like to go <y>first?</y>", "emotion": "happy" }, "do": [{ "who": "ustadh", "action": "gesture", "name": "present", "dur": 2 }], "shot": "wide" },
+        { "line": { "who": "adam", "text": "Me! I mean... him.", "caption": "Me! I mean... <y>him.</y>", "emotion": "nervous" }, "do": [{ "who": "adam", "action": "gesture", "name": "point", "target": "yusuf", "dur": 2 }], "shot": "close:adam", "sfx": ["bonk"] },
+        { "line": { "who": "yusuf", "text": "Wow. Thanks, brother.", "caption": "Wow. <y>Thanks,</y> brother.", "emotion": "stare" }, "shot": "meme:yusuf", "sfx": ["crickets"] },
+        { "line": { "who": "ustadh", "text": "Go ahead, Yusuf. Take your time.", "caption": "Take your <y>time.</y>", "emotion": "neutral" }, "shot": "medium:ustadh" },
+        { "line": { "who": "yusuf", "text": "Okay... here goes.", "caption": "Okay... <y>here goes.</y>", "emotion": "determined" }, "shot": "close:yusuf", "sfx": ["riser"] },
+        { "line": { "who": "yusuf", "text": "Done! Every single word, no mistakes!", "caption": "<y>Every single word!</y>", "emotion": "happy" }, "do": [{ "who": "yusuf", "action": "gesture", "name": "celebrate", "dur": 2 }], "shot": "medium:yusuf", "sfx": ["ding"] },
+        { "line": { "who": "ustadh", "text": "Excellent! Now, Adam. Your turn.", "caption": "Now, Adam. <y>Your turn.</y>", "emotion": "smug" }, "shot": "two:ustadh:adam" },
+        { "line": { "who": "adam", "text": "Can I phone a friend?", "caption": "Can I <y>phone a friend?</y>", "emotion": "scared" }, "shot": "meme:adam", "sfx": ["dundun"] },
+        { "line": { "who": "ustadh", "text": "Your friend is sitting right next to you.", "caption": "Your friend is <y>right next to you.</y>", "emotion": "laugh" }, "shot": "medium:ustadh" },
+        { "line": { "who": "yusuf", "text": "Read it slowly, then out loud... three times.", "caption": "Slowly... out loud... <y>three times.</y>", "emotion": "wink" }, "shot": "close:yusuf" },
+        { "line": { "who": "adam", "text": "Okay. Bismillah. Let's go!", "caption": "Bismillah. <y>Let's go!</y>", "emotion": "determined" }, "do": [{ "who": "adam", "action": "gesture", "name": "arms_up", "dur": 2 }], "shot": "low:adam", "sfx": ["sparkle"] }
+      ]
+    }
+  ],
+  "end_card": { "a": "The end", "b": "TopMark Studios" }
+}
