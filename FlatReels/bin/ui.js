@@ -65,7 +65,9 @@ function videos() {
 // scripts written for reading aloud that have no finished video yet
 function scripts() {
   const out = OUTDIR(loadConfig()); if (!fs.existsSync(PROJ())) return [];
-  return fs.readdirSync(PROJ()).filter(n => fs.existsSync(PROJ(n, 'script.txt')) && !fs.existsSync(path.join(out, n + '.mp4')))
+  // a project whose video was ever finished (it is in log.json) is not waiting, even if that video was later deleted or moved
+  let made = new Set(); try { made = new Set(JSON.parse(fs.readFileSync(P('log.json'), 'utf8')).map(h => String(h.file).replace(/\.mp4$/, ''))); } catch {}
+  return fs.readdirSync(PROJ()).filter(n => fs.existsSync(PROJ(n, 'script.txt')) && !made.has(n) && !fs.existsSync(path.join(out, n + '.mp4')))
     .map(n => { let title = n; try { title = JSON.parse(fs.readFileSync(PROJ(n, 'screenplay.json'), 'utf8')).title.replace(/<[^>]+>/g, ''); } catch {}
       return { name: n, title, script: fs.readFileSync(PROJ(n, 'script.txt'), 'utf8'), mtime: fs.statSync(PROJ(n, 'script.txt')).mtimeMs }; }).sort((a, b) => b.mtime - a.mtime);
 }
