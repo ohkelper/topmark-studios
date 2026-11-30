@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawn, exec } from 'node:child_process';
 import { P, loadConfig, saveConfig, OUTDIR, PROJ } from '../src/config.js';
 import { canWrite } from '../src/ai.js';
-import { useGitHub } from '../src/cloud.js';
+import { useGitHub, ghState, ghWindow, connectGitHub, resetCloudReady } from '../src/cloud.js';
 
 const PORT = Number(process.env.FLATREELS_PORT) || 4848;
 const CLI = P('bin', 'flatreels.js');
@@ -109,6 +109,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname.startsWith('/video/')) return sendFile(req, res, OUTDIR(loadConfig(), safeName(decodeURIComponent(u.pathname.slice(7)))), 'video/mp4');
     if (u.pathname.startsWith('/preview/')) return sendFile(req, res, PROJ(safeName(decodeURIComponent(u.pathname.slice(9))), 'preview.jpg'), 'image/jpeg');
     if (u.pathname === '/api/scripts') return json(res, scripts());
+    if (u.pathname === '/api/github' && req.method === 'GET') return json(res, ghState(loadConfig()));
     if (req.method !== 'POST') { res.writeHead(404); return res.end(); }
     // your own recording: the raw file is streamed into the project, then FlatReels cuts it up and builds the video
     if (u.pathname === '/api/voiceover') { const name = safeName(u.searchParams.get('p')); const dir = PROJ(name); if (!name || !fs.existsSync(`${dir}/screenplay.json`)) throw new Error('That script was not found.');
@@ -117,6 +118,12 @@ const server = http.createServer(async (req, res) => {
       await new Promise((ok, bad) => { let n = 0; const w = fs.createWriteStream(file); req.on('data', d => { n += d.length; if (n > 400e6) { req.destroy(); bad(new Error('That file is too big.')); } }); req.pipe(w); w.on('finish', ok); w.on('error', bad); });
       startJob('make', `Making the video with your voice: ${name}`, ['voiceover', name, file, '--build']); return json(res, { ok: true }); }
     const b = await body(req);
+    // GitHub drawing: install/sign in (a window the user follows), connect (makes their private render project), disconnect
+    if (u.pathname === '/api/github') { const a = b.action;
+      if (['install', 'login', 'scope'].includes(a)) { ghWindow(a); return json(res, { ok: true }); }
+      if (a === 'connect') { const repo = connectGitHub(loadConfig(), APP.id, APP.name); const c = fileCfg(); c.cloudRepo = repo; saveConfig(c); resetCloudReady(); push({ status: status() }); return json(res, ghState(loadConfig())); }
+      if (a === 'disconnect') { const c = fileCfg(); delete c.cloudRepo; saveConfig(c); resetCloudReady(); push({ status: status() }); return json(res, ghState(loadConfig())); }
+      throw new Error('unknown action'); }
     if (u.pathname === '/api/sister') { await openSister(); return json(res, { ok: true, url: `http://localhost:${SISTER.port}` }); }
     if (u.pathname === '/api/make' || u.pathname === '/api/script') { const idea = str(b.idea, 400); if (!idea) throw new Error('Type an idea first.'); const fact = b.type === 'fact';
       const extra = [...(fact ? ['--fact'] : []), ...(b.aspect === 'landscape' ? ['--landscape'] : [])], what = `${b.aspect === 'landscape' ? 'landscape ' : ''}${fact ? 'fact' : 'story'}`;

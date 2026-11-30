@@ -29,6 +29,11 @@ AI FOR SCRIPTS
     2. In FlatReels or BlockReels open Settings > AI & voices > My own AI key and paste it.
   Keep your key private. TopMark AI (no key needed) is coming soon.
 
+FASTER WITH GITHUB (optional)
+  Videos are drawn on your own PC unless you connect a free GitHub account:
+  Settings > AI & voices > GitHub. The app walks you through it (install, sign in, connect)
+  and then draws your videos on GitHub's computers, which is much faster.
+
 NEEDS
   Windows 10 or 11 and an internet connection. Videos are drawn on your own PC, so a
   faster computer finishes sooner (BlockReels' 3D videos take the longest).

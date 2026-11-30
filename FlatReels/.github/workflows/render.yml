@@ -1,0 +1,35 @@
+# FlatReels cloud render. Your PC pushes a branch "job-..." with jobs/<project>/{screenplay.json, voice.json, mix.m4a};
+# this draws every frame on GitHub's computer and hands the MP4 back as the "video" artifact (your PC downloads it).
+name: render
+on:
+  push:
+    branches: ['job-**']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ hashFiles('package-lock.json') }}
+      - run: npm ci --no-audit --no-fund
+      - name: Render the video
+        run: |
+          JOB="jobs/$(git log -1 --format=%s | sed 's/^render //')"   # the folder this job branch added
+          echo "rendering $JOB on $(nproc) CPUs"
+          node bin/flatreels.js cloudrender "$JOB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: jobs/*/out.mp4
+          retention-days: 3
+          if-no-files-found: error

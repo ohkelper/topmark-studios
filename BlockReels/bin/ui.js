@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawn, exec } from 'node:child_process';
 import { P, loadConfig, saveConfig } from '../src/config.js';
 import { canWrite } from '../src/ai.js';
-import { useGitHub } from '../src/cloud.js';
+import { useGitHub, ghState, ghWindow, connectGitHub, resetCloudReady } from '../src/cloud.js';
 
 const PORT = Number(process.env.BLOCKREELS_PORT) || 4747;
 const CLI = P('bin', 'blockreels.js');
@@ -99,8 +99,15 @@ const server = http.createServer(async (req, res) => {
       res.write(`data: ${JSON.stringify({ status: status(), history: lines })}\n\n`); clients.add(res); req.on('close', () => clients.delete(res)); return; }
     if (u.pathname.startsWith('/video/')) return sendFile(req, res, OUT(safeName(decodeURIComponent(u.pathname.slice(7)))), 'video/mp4');
     if (u.pathname.startsWith('/preview/')) return sendFile(req, res, P('projects', safeName(decodeURIComponent(u.pathname.slice(9))), 'preview.jpg'), 'image/jpeg');
+    if (u.pathname === '/api/github' && req.method === 'GET') return json(res, ghState(loadConfig()));
     if (req.method !== 'POST') { res.writeHead(404); return res.end(); }
     const b = await body(req);
+    // GitHub drawing: install/sign in (a window the user follows), connect (makes their private render project), disconnect
+    if (u.pathname === '/api/github') { const a = b.action;
+      if (['install', 'login', 'scope'].includes(a)) { ghWindow(a); return json(res, { ok: true }); }
+      if (a === 'connect') { const repo = connectGitHub(loadConfig(), APP.id, APP.name); const c = fileCfg(); c.cloudRepo = repo; saveConfig(c); resetCloudReady(); push({ status: status() }); return json(res, ghState(loadConfig())); }
+      if (a === 'disconnect') { const c = fileCfg(); delete c.cloudRepo; saveConfig(c); resetCloudReady(); push({ status: status() }); return json(res, ghState(loadConfig())); }
+      throw new Error('unknown action'); }
     if (u.pathname === '/api/sister') { await openSister(); return json(res, { ok: true, url: `http://localhost:${SISTER.port}` }); }
     if (u.pathname === '/api/make') { const idea = str(b.idea, 400); if (!idea) throw new Error('Type an idea first.'); const inf = b.type === 'informative';
       startJob('make', `Making ${inf ? 'an informative' : 'a funny'} video: ${idea}`, ['make', idea, ...(inf ? ['--informative'] : [])]); return json(res, { ok: true }); }

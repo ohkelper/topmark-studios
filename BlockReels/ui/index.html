@@ -272,7 +272,9 @@ dialog::backdrop { background:rgba(20,14,10,.5); }
         <label class="f">ElevenLabs model</label>
         <select id="sEModel"><option value="eleven_multilingual_v2">Multilingual v2 (best quality)</option><option value="eleven_flash_v2_5">Flash v2.5 (half the credits)</option></select>
       </div>
-      <div id="renderBox"><label class="f">Where videos are drawn</label><div class="seg" id="sRender"><button data-v="auto">Automatic</button><button data-v="github">On GitHub</button><button data-v="pc">On this PC</button></div></div>
+      <div id="renderBox"><label class="f">Where videos are drawn</label><div class="seg" id="sRender"><button data-v="auto">Automatic</button><button data-v="github">On GitHub</button><button data-v="pc">On this PC</button></div>
+        <div class="hint" style="margin-top:6px">Automatic draws on GitHub when it is connected, and on this PC otherwise.</div>
+        <div class="choice" id="ghBox" style="cursor:default;display:block;margin-top:12px"><b>GitHub</b><small id="ghText">Checking…</small><div id="ghBtns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div></div></div>
       <select id="sQuality" hidden><option value="auto">Auto</option><option value="gpu">Best</option><option value="medium">Medium</option><option value="fast">Fast</option></select>
     </div>
     <div class="pane" data-p="about">
@@ -473,7 +475,7 @@ function openSettings(pane='account'){ if (!st) return toast(offline()); const s
   $('sEKeyHint').textContent = s.hasElevenKey ? 'A key is saved. Leave this empty to keep it.' : 'Find it at elevenlabs.io → Developers → API keys.';
   $('sKeyHint').textContent = s.hasKey ? 'A key is saved. Leave this empty to keep it.' : 'Get a free Gemini key at aistudio.google.com → Get API key.';
   $('kOut').textContent = s.outputDir; $('kAddr').textContent = location.origin; $('kSister').textContent = st.sister.installed ? `${st.sister.name} (${st.sister.url})` : 'not installed';
-  showPane(pane); $('settings').showModal(); }
+  showPane(pane); $('settings').showModal(); loadGh(); }
 $('pNotify').onchange = () => { if ($('pNotify').checked && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); };
 $('settingsBtn').onclick = () => openSettings(); $('navAvatar').onclick = () => openSettings('account');
 $('sVoice').onchange = () => $('elevenBox').hidden = $('sVoice').value!=='elevenlabs'; $('sCancel').onclick = () => $('settings').close();
@@ -484,6 +486,22 @@ $('sSave').onclick = async () => { try {
       prefs:{ type:draft.pType, aspect:draft.pAspect, voice:draft.pVoice, ideas:$('pIdeas').checked, confirmDelete:$('pConfirm').checked, notify:$('pNotify').checked, sound:$('pSound').checked } });
     st = r; type = r.prefs.type; aspect = r.prefs.aspect; voice = r.prefs.voice;
     $('sKey').value=''; $('sEKey').value=''; $('settings').close(); showProfile(); banners(); renderMake(); toast('Saved'); } catch(e){ toast(e.message); } };
+
+/* ---------- GitHub drawing (connect for people who installed from the zip) ---------- */
+async function loadGh(){ $('ghText').textContent = 'Checking…'; $('ghBtns').innerHTML = ''; let g; try { g = await (await fetch('/api/github')).json(); } catch { $('ghText').textContent = 'Could not check GitHub.'; return; } showGh(g); }
+function showGh(g){ const B = (label, act, primary) => `<button class="btn sm ${primary ? 'primary' : ''}" data-gh="${act}">${label}</button>`, again = B('Check again', 'check'); let t, b;
+  if (!g.installed) { t = 'GitHub can draw your videos on its computers for free, much faster than most PCs. First install the GitHub tool (Windows will ask you).'; b = B('Install GitHub tool', 'install', 1) + again; }
+  else if (!g.loggedIn) { t = 'Sign in to your GitHub account (free at github.com). A window opens with a code to enter in your browser.'; b = B('Sign in to GitHub', 'login', 1) + again; }
+  else if (!g.workflow) { t = `Signed in as ${esc(g.login)}. Allow ${esc(app.name)} to run its drawing job on GitHub.`; b = B('Allow', 'scope', 1) + again; }
+  else if (!g.repo) { t = `Signed in as ${esc(g.login)}. Connecting makes a private project in your GitHub account where your videos are drawn.`; b = B('Connect GitHub', 'connect', 1); }
+  else if (g.own) { t = `Connected: videos are drawn in ${esc(g.repo)}.`; b = ''; }
+  else { t = `Connected: videos are drawn in your private project ${esc(g.repo)}. Free GitHub accounts get about 2,000 drawing minutes a month.`; b = B('Disconnect', 'disconnect'); }
+  $('ghText').innerHTML = t; $('ghBtns').innerHTML = b; }
+$('ghBtns').onclick = async e => { const btn = e.target.closest('button'), a = btn?.dataset.gh; if (!a) return; if (a === 'check') return loadGh();
+  if (a === 'disconnect' && !confirm('Stop drawing on GitHub? Your GitHub project is kept.')) return;
+  btn.disabled = true; if (a === 'connect') $('ghText').textContent = 'Connecting… this takes about a minute.';
+  try { const r = await api('/api/github', { action: a }); if (a === 'connect' || a === 'disconnect') { showGh(r); renderMake(); toast(a === 'connect' ? 'GitHub connected' : 'Disconnected'); } else toast('Follow the steps in the window that opened, then press Check again.'); }
+  catch (err) { toast(err.message); btn.disabled = false; loadGh(); } };
 
 /* ---------- finished: notification + chime ---------- */
 function chime(){ try { const a = new AudioContext(); [660, 880].forEach((f,i) => { const o=a.createOscillator(), g=a.createGain(); o.frequency.value=f; o.connect(g); g.connect(a.destination); const t=a.currentTime+i*0.16; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.5); o.start(t); o.stop(t+0.55); }); } catch {} }
