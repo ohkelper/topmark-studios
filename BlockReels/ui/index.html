@@ -294,7 +294,7 @@ dialog::backdrop { background:rgba(20,14,10,.5); }
 <script>
 const $ = id => document.getElementById(id);
 // Buy Me a Coffee: put the TopMark Studios page link here and the button appears in the top bar
-const COFFEE_URL = '';
+const COFFEE_URL = 'https://exterity.gumroad.com/l/coffee';
 if (COFFEE_URL) { $('coffeeBtn').href = COFFEE_URL; $('coffeeBtn').hidden = false; }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
 let st = null, app = null, type = '', voice = 'ai', aspect = 'portrait', logLines = [], vids = [], vf = 'all', online = true, first = true;
