@@ -20,6 +20,6 @@
     "puppeteer": "^24.10.0",
     "ffmpeg-static": "^5.2.0"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true
 }

@@ -37,6 +37,15 @@ Everything runs on your PC. Only the script prompt is sent to the AI service you
 computer. If you connect GitHub, each video's script and soundtrack are sent to **your own private** GitHub project
 to be drawn, and the finished video comes back to your PC.
 
+## License
+
+FlatReels and BlockReels are **free for your own personal use**, under the [TopMark Studios Personal Use License](LICENSE.txt):
+
+- ✅ Download, run and change them for yourself. The videos you make are yours to publish.
+- ❌ Don't share, sell or publish the code (changed or not), or offer it as a product or service.
+- ❌ Don't rename or rebrand them. "FlatReels", "BlockReels" and "TopMark Studios" stay as they are.
+- 📣 If you show or talk about the apps or their code, credit **TopMark Studios**.
+
 ## Credits
 
 - Voices: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0) via [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).

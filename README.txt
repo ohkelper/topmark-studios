@@ -38,4 +38,8 @@ NEEDS
   Windows 10 or 11 and an internet connection. Videos are drawn on your own PC, so a
   faster computer finishes sooner (BlockReels' 3D videos take the longest).
 
+LICENSE
+  Free for your own personal use only. Don't share, sell or rename the apps, and credit
+  TopMark Studios if you show them. Full terms in LICENSE.txt.
+
 (c) TopMark Studios

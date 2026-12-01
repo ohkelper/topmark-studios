@@ -44,6 +44,8 @@ nav.links a .n { font-size:12px; background:var(--accent); color:var(--on-accent
 .sister { display:inline-flex; align-items:center; gap:8px; padding:7px 12px 7px 8px; border:2px solid var(--line); border-radius:var(--r-sm); background:var(--paper); cursor:pointer; font-weight:700; font-size:14px; box-shadow:var(--shadow-sm); }
 .sister img { width:22px; height:22px; border-radius:3px; } .sister:hover { transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink); }
 .sister .ext { opacity:.6; font-weight:600; }
+.coffee { display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border:2px solid var(--line); border-radius:var(--r-sm); background:#ffdd00; color:#1b1608; font-weight:700; font-size:14px; text-decoration:none; box-shadow:var(--shadow-sm); white-space:nowrap; transition:transform .1s, box-shadow .1s; }
+.coffee:hover { transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink); }
 .btn { display:inline-flex; align-items:center; gap:8px; border:2px solid var(--line); background:var(--paper); border-radius:var(--r-sm); padding:10px 18px; font-weight:700; cursor:pointer; white-space:nowrap; box-shadow:var(--shadow-sm); transition:transform .1s, box-shadow .1s; }
 .btn:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink); }
 .btn:active:not(:disabled) { transform:translate(2px,2px); box-shadow:0 0 0 var(--ink); }
@@ -139,7 +141,7 @@ dialog::backdrop { background:rgba(20,14,10,.5); }
 .set-foot { display:flex; gap:10px; justify-content:flex-end; padding-top:14px; margin-top:12px; border-top:2px solid var(--line); }
 .toast { position:fixed; bottom:24px; left:50%; transform:translate(-50%, 8px); background:var(--ink); color:var(--paper); padding:10px 18px; border-radius:var(--r-sm); opacity:0; transition:all .2s; pointer-events:none; z-index:80; font-weight:600; max-width:90vw; }
 .toast.on { opacity:1; transform:translate(-50%, 0); }
-@media (max-width:900px){ .desk { grid-template-columns:1fr; } nav.links { display:none; } .vid.land { grid-column:span 1; } .steps { grid-template-columns:repeat(3,1fr); } .set { grid-template-columns:1fr; } .set-nav { flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:2px solid var(--line); } .grid2 { grid-template-columns:1fr; } .brand small { display:none; } }
+@media (max-width:900px){ .coffee { font-size:0; gap:0; padding:7px 9px; } .desk { grid-template-columns:1fr; } nav.links { display:none; } .vid.land { grid-column:span 1; } .steps { grid-template-columns:repeat(3,1fr); } .set { grid-template-columns:1fr; } .set-nav { flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:2px solid var(--line); } .grid2 { grid-template-columns:1fr; } .brand small { display:none; } }
 </style>
 </head>
 <body>
@@ -148,6 +150,7 @@ dialog::backdrop { background:rgba(20,14,10,.5); }
   <nav class="links"><a href="#make">Make</a><a href="#scriptsSec" id="scriptsLink" hidden>Scripts<span class="n" id="scriptsN">0</span></a><a href="#library">Library</a></nav>
   <span class="grow"></span>
   <button class="sister" id="sisterBtn" hidden title="Open the sister app in a new tab"><img src="/sister.png" alt=""><span id="sisterName">BlockReels</span><span class="ext">↗</span></button>
+  <a class="coffee" id="coffeeBtn" target="_blank" rel="noopener" hidden title="Support TopMark Studios"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 8h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V8Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 3.5c0 1 1 1.2 1 2.2M12 3.5c0 1 1 1.2 1 2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>Buy me a coffee</a>
   <button class="btn plain" id="settingsBtn">Settings</button>
   <button class="avatar" id="navAvatar" title="Account">?</button>
 </div></header>
@@ -290,6 +293,9 @@ dialog::backdrop { background:rgba(20,14,10,.5); }
 
 <script>
 const $ = id => document.getElementById(id);
+// Buy Me a Coffee: put the TopMark Studios page link here and the button appears in the top bar
+const COFFEE_URL = '';
+if (COFFEE_URL) { $('coffeeBtn').href = COFFEE_URL; $('coffeeBtn').hidden = false; }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
 let st = null, app = null, type = '', voice = 'ai', aspect = 'portrait', logLines = [], vids = [], vf = 'all', online = true, first = true;
 const STEPS = [['script','Script'],['voices','Voice'],['check','Checking'],['render','Rendering'],['done','Done']];
