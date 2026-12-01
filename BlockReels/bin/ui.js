@@ -92,6 +92,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/sister.png') return sendFile(req, res, path.join(SISTER.dir(), 'ui', 'favicon.png'), 'image/png');
     if (u.pathname === '/font') return sendFile(req, res, P('assets', 'fonts', 'montserrat-latin-800-normal.woff2'), 'font/woff2');
     if (u.pathname === '/font900') return sendFile(req, res, P('assets', 'fonts', 'montserrat-latin-900-normal.woff2'), 'font/woff2');
+    if (u.pathname === '/license') return sendFile(req, res, P('LICENSE'), 'text/plain; charset=utf-8');
     if (u.pathname === '/api/status') return json(res, status());
     if (u.pathname === '/api/videos') return json(res, videos());
     if (u.pathname === '/api/scripts') return json(res, []);
