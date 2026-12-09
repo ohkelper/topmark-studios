@@ -455,8 +455,9 @@ function setApp(){ app = st.app; const r = document.documentElement; if (r.datas
   segPick('vFilter', vf);
   $('aspectOpt').hidden = !app.landscape; $('voiceOpt').hidden = !app.ownVoice; $('pAspectBox').hidden = !app.landscape; $('pVoiceBox').hidden = !app.ownVoice;
   $('aboutText').textContent = `${app.name} makes ${COPY[app.id].tag.charAt(0).toLowerCase() + COPY[app.id].tag.slice(1)} It is a TopMark Studios project, alongside ${st.sister.name}.`; }
-async function openSister(){ const btn = $('sisterBtn'); btn.disabled = true; const w = window.open('about:blank', '_blank');
-  try { const j = await api('/api/sister'); if (w) w.location = j.url; else location.href = j.url; } catch(e) { if (w) w.close(); toast(e.message); } btn.disabled = false; }
+// the engine opens the sister app in its own app window; other systems get a normal browser tab
+async function openSister(){ const btn = $('sisterBtn'); btn.disabled = true;
+  try { const j = await api('/api/sister'); if (!j.opened) window.open(j.url, '_blank'); else toast(`Opening ${st.sister.name}…`); } catch(e) { toast(e.message); } btn.disabled = false; }
 $('sisterBtn').onclick = openSister;
 
 /* ---------- make ---------- */

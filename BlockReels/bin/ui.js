@@ -112,7 +112,7 @@ const server = http.createServer(async (req, res) => {
       if (a === 'connect') { const repo = connectGitHub(loadConfig(), APP.id, APP.name); const c = fileCfg(); c.cloudRepo = repo; saveConfig(c); resetCloudReady(); push({ status: status() }); return json(res, ghState(loadConfig())); }
       if (a === 'disconnect') { const c = fileCfg(); delete c.cloudRepo; saveConfig(c); resetCloudReady(); push({ status: status() }); return json(res, ghState(loadConfig())); }
       throw new Error('unknown action'); }
-    if (u.pathname === '/api/sister') { await openSister(); return json(res, { ok: true, url: `http://localhost:${SISTER.port}` }); }
+    if (u.pathname === '/api/sister') { await openSister(); const url = `http://localhost:${SISTER.port}`; if (process.platform === 'win32') openBrowser(url); return json(res, { ok: true, url, opened: process.platform === 'win32' }); }
     if (u.pathname === '/api/make') { const idea = str(b.idea, 1e5); if (!idea) throw new Error('Type an idea first.'); if (idea.length > 20000) throw new Error('That idea is too long (over 20,000 characters). Please shorten it.'); // Windows caps a command at ~32k characters const inf = b.type === 'informative';
       startJob('make', `Making ${inf ? 'an informative' : 'a funny'} video: ${idea}`, ['make', idea, ...(inf ? ['--informative'] : [])]); return json(res, { ok: true }); }
     if (u.pathname === '/api/daily') { startJob('daily', "Making today's 2 videos (1 funny + 1 informative)", ['daily']); return json(res, { ok: true }); }
@@ -147,7 +147,7 @@ server.on('error', e => {
   if (e.code === 'EADDRINUSE') { console.log(`BlockReels is already open. Go to http://localhost:${PORT}`); openBrowser(); setTimeout(() => process.exit(0), 1500); }
   else { console.error(e); process.exit(1); }
 });
-function openBrowser() { const url = `http://localhost:${PORT}`; if (process.env.BLOCKREELS_NO_BROWSER) return;
+function openBrowser(url) { if (!url) { url = `http://localhost:${PORT}`; if (process.env.BLOCKREELS_NO_BROWSER) return; }
   // an Edge app window (no tabs or address bar) feels like a normal program; fall back to the default browser
   if (process.platform === 'win32') exec(`start "" msedge --app=${url}`, e => { if (e) exec(`start "" "${url}"`); }); else if (process.platform === 'darwin') exec(`open ${url}`); else exec(`xdg-open ${url}`); }
 server.listen(PORT, '127.0.0.1', () => { console.log(`BlockReels (TopMark Studios) is open at http://localhost:${PORT}\nKeep this window open while you use it. Close it to quit.`); openBrowser(); });
