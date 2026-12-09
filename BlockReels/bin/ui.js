@@ -118,7 +118,7 @@ const server = http.createServer(async (req, res) => {
         const open = await fetch(`${url}/api/windows`).then(r => r.json()).then(j => j.open).catch(() => 0);
         if (open) exec(`powershell -NoProfile -Command "(New-Object -ComObject WScript.Shell).AppActivate('${SISTER.name}')"`, { windowsHide: true }); else openBrowser(url); }
       return json(res, { ok: true, url, opened: process.platform === 'win32' }); }
-    if (u.pathname === '/api/make') { const idea = str(b.idea, 1e5); if (!idea) throw new Error('Type an idea first.'); if (idea.length > 20000) throw new Error('That idea is too long (over 20,000 characters). Please shorten it.'); // Windows caps a command at ~32k characters const inf = b.type === 'informative';
+    if (u.pathname === '/api/make') { const idea = str(b.idea, 1e5); if (!idea) throw new Error('Type an idea first.'); if (idea.length > 20000) throw new Error('That idea is too long (over 20,000 characters). Please shorten it.'); /* Windows caps a command at ~32k characters */ const inf = b.type === 'informative';
       startJob('make', `Making ${inf ? 'an informative' : 'a funny'} video: ${idea}`, ['make', idea, ...(inf ? ['--informative'] : [])]); return json(res, { ok: true }); }
     if (u.pathname === '/api/daily') { startJob('daily', "Making today's 2 videos (1 funny + 1 informative)", ['daily']); return json(res, { ok: true }); }
     if (u.pathname === '/api/setup') { startJob('setup', 'Downloading voice models (one time)', ['setup']); return json(res, { ok: true }); }

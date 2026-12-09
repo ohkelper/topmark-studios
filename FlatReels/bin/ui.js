@@ -134,7 +134,7 @@ const server = http.createServer(async (req, res) => {
         const open = await fetch(`${url}/api/windows`).then(r => r.json()).then(j => j.open).catch(() => 0);
         if (open) exec(`powershell -NoProfile -Command "(New-Object -ComObject WScript.Shell).AppActivate('${SISTER.name}')"`, { windowsHide: true }); else openBrowser(url); }
       return json(res, { ok: true, url, opened: process.platform === 'win32' }); }
-    if (u.pathname === '/api/make' || u.pathname === '/api/script') { const idea = str(b.idea, 1e5); if (!idea) throw new Error('Type an idea first.'); if (idea.length > 20000) throw new Error('That idea is too long (over 20,000 characters). Please shorten it.'); // Windows caps a command at ~32k characters const fact = b.type === 'fact';
+    if (u.pathname === '/api/make' || u.pathname === '/api/script') { const idea = str(b.idea, 1e5); if (!idea) throw new Error('Type an idea first.'); if (idea.length > 20000) throw new Error('That idea is too long (over 20,000 characters). Please shorten it.'); /* Windows caps a command at ~32k characters */ const fact = b.type === 'fact';
       const extra = [...(fact ? ['--fact'] : []), ...(b.aspect === 'landscape' ? ['--landscape'] : [])], what = `${b.aspect === 'landscape' ? 'landscape ' : ''}${fact ? 'fact' : 'story'}`;
       if (u.pathname === '/api/script') startJob('script', `Writing a ${what} script for you to read: ${idea}`, ['script', idea, ...extra]);
       else startJob('make', `Making a ${what} video: ${idea}`, ['make', idea, ...extra]); return json(res, { ok: true }); }
