@@ -15,9 +15,9 @@ SETUP (once)
      When it asks for an API key, just press Enter to skip. TopMark AI writes the scripts.
 
 EVERY DAY
-  Double-click FlatReels or BlockReels on your desktop. A small black window opens
-  (keep it open) and the website opens in your browser. Each site has a button in the
-  top bar to open the other one.
+  Double-click FlatReels or BlockReels on your desktop. It opens in its own app window.
+  Close the window when you're done: the app quits by itself (after finishing any video
+  it is making). Each app has a button in the top bar to open the other one.
 
   Finished videos go to:
     FlatReels:   your Videos folder, in "FlatReels"

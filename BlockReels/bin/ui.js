@@ -23,6 +23,9 @@ let job = null;            // { kind, label, child, started }
 let lines = [];            // log of the current/last job
 const clients = new Set(); // open progress streams
 
+// started as an app (desktop icon): quit a minute after the last window closes, but never while a video is being made
+let idleTimer = null;
+function checkIdle() { clearTimeout(idleTimer); if (!process.env.TOPMARK_APP || clients.size || job) return; idleTimer = setTimeout(() => { if (!clients.size && !job) process.exit(0); }, 60000); }
 function push(ev) { const s = `data: ${JSON.stringify(ev)}\n\n`; for (const c of clients) c.write(s); }
 function addLine(t) { for (const l of String(t).split(/\r?\n/)) { if (!l.trim()) continue; lines.push(l); if (lines.length > 2000) lines.shift(); push({ line: l }); } }
 
@@ -31,7 +34,7 @@ function startJob(kind, label, args) {
   lines = []; const child = spawn(process.execPath, [CLI, ...args], { cwd: P(), env: process.env, windowsHide: true });
   job = { kind, label, child, started: Date.now() }; push({ status: status() }); addLine(`▶ ${label}`);
   child.stdout.on('data', d => addLine(d)); child.stderr.on('data', d => addLine(d)); child.on('error', e => addLine('ERROR: ' + e.message));
-  child.on('close', code => { addLine(code === 0 ? '✔ finished' : (job?.stopped ? '■ stopped' : '✖ stopped with an error (see above)')); job = null; push({ status: status(), done: true }); });
+  child.on('close', code => { addLine(code === 0 ? '✔ finished' : (job?.stopped ? '■ stopped' : '✖ stopped with an error (see above)')); job = null; push({ status: status(), done: true }); checkIdle(); });
 }
 
 // TopMark account, shared by FlatReels and BlockReels on this PC
@@ -66,7 +69,7 @@ function videos() {
 const portOpen = port => new Promise(ok => { const s = net.connect(port, '127.0.0.1'); s.on('connect', () => { s.end(); ok(true); }); s.on('error', () => ok(false)); });
 async function openSister() {
   if (await portOpen(SISTER.port)) return; const dir = SISTER.dir(); if (!fs.existsSync(path.join(dir, SISTER.ui))) throw new Error(`${SISTER.name} is not installed on this PC.`);
-  const env = { ...process.env, BLOCKREELS_NO_BROWSER: '1', FLATREELS_NO_BROWSER: '1' };
+  const env = { ...process.env, BLOCKREELS_NO_BROWSER: '1', FLATREELS_NO_BROWSER: '1', TOPMARK_APP: '1' };
   spawn(process.execPath, [SISTER.ui], { cwd: dir, env, detached: true, stdio: 'ignore', windowsHide: true }).unref();
   for (let i = 0; i < 40 && !(await portOpen(SISTER.port)); i++) await new Promise(r => setTimeout(r, 250));
 }
@@ -97,7 +100,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/videos') return json(res, videos());
     if (u.pathname === '/api/scripts') return json(res, []);
     if (u.pathname === '/api/events') { res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
-      res.write(`data: ${JSON.stringify({ status: status(), history: lines })}\n\n`); clients.add(res); req.on('close', () => clients.delete(res)); return; }
+      res.write(`data: ${JSON.stringify({ status: status(), history: lines })}\n\n`); clients.add(res); checkIdle(); req.on('close', () => { clients.delete(res); checkIdle(); }); return; }
     if (u.pathname.startsWith('/video/')) return sendFile(req, res, OUT(safeName(decodeURIComponent(u.pathname.slice(7)))), 'video/mp4');
     if (u.pathname.startsWith('/preview/')) return sendFile(req, res, P('projects', safeName(decodeURIComponent(u.pathname.slice(9))), 'preview.jpg'), 'image/jpeg');
     if (u.pathname === '/api/github' && req.method === 'GET') return json(res, ghState(loadConfig()));
@@ -145,5 +148,6 @@ server.on('error', e => {
   else { console.error(e); process.exit(1); }
 });
 function openBrowser() { const url = `http://localhost:${PORT}`; if (process.env.BLOCKREELS_NO_BROWSER) return;
-  if (process.platform === 'win32') exec(`start "" "${url}"`); else if (process.platform === 'darwin') exec(`open ${url}`); else exec(`xdg-open ${url}`); }
+  // an Edge app window (no tabs or address bar) feels like a normal program; fall back to the default browser
+  if (process.platform === 'win32') exec(`start "" msedge --app=${url}`, e => { if (e) exec(`start "" "${url}"`); }); else if (process.platform === 'darwin') exec(`open ${url}`); else exec(`xdg-open ${url}`); }
 server.listen(PORT, '127.0.0.1', () => { console.log(`BlockReels (TopMark Studios) is open at http://localhost:${PORT}\nKeep this window open while you use it. Close it to quit.`); openBrowser(); });
