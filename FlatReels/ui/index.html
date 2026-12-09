@@ -227,8 +227,8 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
   <div class="desk">
     <div class="card composer">
       <div class="field">
-        <textarea id="idea" placeholder="A baker accidentally saves a town…" maxlength="400"></textarea>
-        <div class="meta-line"><span id="ideaCount">0 / 400</span><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to make it</span></div>
+        <textarea id="idea" placeholder="A baker accidentally saves a town…"></textarea>
+        <div class="meta-line"><span id="ideaCount">0 words</span><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to make it</span></div>
       </div>
       <div class="try" id="ideas"></div>
       <div class="opts">
@@ -471,7 +471,7 @@ function renderMake(){ if (!app) return;
   $('ideas').innerHTML = ideas.map((i,n) => `<button data-i="${n}">${esc(i)}</button>`).join('');
   setBusy(); }
 $('ideas').onclick = e => { const n = e.target.dataset.i; if (n != null) { $('idea').value = IDEAS[type][n]; ideaChanged(); $('idea').focus(); } };
-function ideaChanged(){ const v = $('idea').value; $('ideaCount').textContent = `${v.length} / 400`; if (app) localStorage.setItem(DRAFT(), v); }
+function ideaChanged(){ const v = $('idea').value; const w = v.trim() ? v.trim().split(/\s+/).length : 0; $('ideaCount').textContent = `${w} word${w === 1 ? '' : 's'}`; if (app) localStorage.setItem(DRAFT(), v); }
 $('idea').oninput = ideaChanged;
 $('typeSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { type=v; renderMake(); } };
 $('aspectSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { aspect=v; renderMake(); } };
