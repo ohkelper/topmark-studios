@@ -107,6 +107,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/font900') return sendFile(req, res, P('assets', 'fonts', 'montserrat-latin-900-normal.woff2'), 'font/woff2');
     if (u.pathname === '/license') return sendFile(req, res, P('LICENSE'), 'text/plain; charset=utf-8');
     if (u.pathname === '/api/status') return json(res, status());
+    if (u.pathname === '/api/windows') return json(res, { open: clients.size });
     if (u.pathname === '/api/videos') return json(res, videos());
     if (u.pathname === '/api/events') { res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
       res.write(`data: ${JSON.stringify({ status: status(), history: lines })}\n\n`); clients.add(res); checkIdle(); req.on('close', () => { clients.delete(res); checkIdle(); }); return; }
@@ -128,7 +129,11 @@ const server = http.createServer(async (req, res) => {
       if (a === 'connect') { const repo = connectGitHub(loadConfig(), APP.id, APP.name); const c = fileCfg(); c.cloudRepo = repo; saveConfig(c); resetCloudReady(); push({ status: status() }); return json(res, ghState(loadConfig())); }
       if (a === 'disconnect') { const c = fileCfg(); delete c.cloudRepo; saveConfig(c); resetCloudReady(); push({ status: status() }); return json(res, ghState(loadConfig())); }
       throw new Error('unknown action'); }
-    if (u.pathname === '/api/sister') { await openSister(); const url = `http://localhost:${SISTER.port}`; if (process.platform === 'win32') openBrowser(url); return json(res, { ok: true, url, opened: process.platform === 'win32' }); }
+    if (u.pathname === '/api/sister') { await openSister(); const url = `http://localhost:${SISTER.port}`;
+      if (process.platform === 'win32') { // bring its window to the front if it has one, otherwise open one
+        const open = await fetch(`${url}/api/windows`).then(r => r.json()).then(j => j.open).catch(() => 0);
+        if (open) exec(`powershell -NoProfile -Command "(New-Object -ComObject WScript.Shell).AppActivate('${SISTER.name}')"`, { windowsHide: true }); else openBrowser(url); }
+      return json(res, { ok: true, url, opened: process.platform === 'win32' }); }
     if (u.pathname === '/api/make' || u.pathname === '/api/script') { const idea = str(b.idea, 1e5); if (!idea) throw new Error('Type an idea first.'); if (idea.length > 20000) throw new Error('That idea is too long (over 20,000 characters). Please shorten it.'); // Windows caps a command at ~32k characters const fact = b.type === 'fact';
       const extra = [...(fact ? ['--fact'] : []), ...(b.aspect === 'landscape' ? ['--landscape'] : [])], what = `${b.aspect === 'landscape' ? 'landscape ' : ''}${fact ? 'fact' : 'story'}`;
       if (u.pathname === '/api/script') startJob('script', `Writing a ${what} script for you to read: ${idea}`, ['script', idea, ...extra]);
