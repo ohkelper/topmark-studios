@@ -81,10 +81,12 @@ export const MUSIC_STYLES = Object.keys(MUSIC), SFX_NAMES = Object.keys(SFX);
 function resample(a, from) { const r = from / SR; const n = Math.floor(a.length / r); const o = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * r, j = Math.floor(x), f = x - j; o[i] = (a[j] || 0) * (1 - f) + (a[j + 1] || 0) * f; } return o; }
 
 const MAP = { chill: 'quirky', happy: 'happy', lofi: 'lofi', chase: 'chase', tension: 'tension', space: 'space', sad: 'sad', quirky: 'quirky' };
+// background music level (was 0.85; the owner asked for quieter music so voices stand out). Sound effects are not affected.
+const MUSIC_LEVEL = 0.32;
 export function mixSoundtrack({ total, lines, music, sfx, drops = [], type = 'funny' }) {
   seed = 12345; const n = N(total + 0.05); const bed = new Float32Array(n), voice = new Float32Array(n);
   (music || []).forEach((m, k) => { let st = MAP[m.style] || 'quirky'; if (type === 'informative' && (st === 'quirky' || st === 'happy')) st = 'chill';
-    const a = m.from, b = Math.min(total, m.to); const tr = MUS.render(st, b - a + 0.6, k + 3); const fo = N(0.4); for (let i = 0; i < tr.length; i++) { const j = Math.floor(a * SR) + i; if (j >= n) break; bed[j] += tr[i] * 0.85 * (i > tr.length - fo ? (tr.length - i) / fo : 1); }
+    const a = m.from, b = Math.min(total, m.to); const tr = MUS.render(st, b - a + 0.6, k + 3); const fo = N(0.4); for (let i = 0; i < tr.length; i++) { const j = Math.floor(a * SR) + i; if (j >= n) break; bed[j] += tr[i] * MUSIC_LEVEL * (i > tr.length - fo ? (tr.length - i) / fo : 1); }
     if (k > 0) { MUS.put(bed, MUS.whoosh(), a - 0.45, 0.9); MUS.put(bed, MUS.impact(), a, 0.6); } });
   MUS.put(bed, MUS.hook(), 0, 0.9);
   for (const d of drops) { const i = Math.floor(d.from * SR), j = Math.min(n, Math.floor(d.to * SR)), r = N(0.05); if (j - i > 2 * r) for (let x = i; x < j; x++) { const u = x - i, w = j - x; bed[x] *= u < r ? 1 - 0.88 * u / r : w < r ? 0.12 + 0.88 * (1 - w / r) : 0.12; } }
@@ -92,7 +94,7 @@ export function mixSoundtrack({ total, lines, music, sfx, drops = [], type = 'fu
   for (const l of lines) if (l.audio) addInto(voice, resample(l.audio, l.sr || 24000), l.start);
   // duck the bed under the voice (150 ms moving average of |voice|)
   const win = N(0.15); let acc = 0; const out = new Float32Array(n);
-  for (let i = 0; i < n; i++) { acc += Math.abs(voice[i]); if (i >= win) acc -= Math.abs(voice[i - win]); const a = acc / win; const duck = 1 - 0.6 * Math.min(1, a / 0.05); out[i] = Math.tanh((bed[i] * duck * 0.9 + voice[i]) * 1.05) * 0.92; }
+  for (let i = 0; i < n; i++) { acc += Math.abs(voice[i]); if (i >= win) acc -= Math.abs(voice[i - win]); const a = acc / win; const duck = 1 - 0.8 * Math.min(1, a / 0.05); out[i] = Math.tanh((bed[i] * duck * 0.9 + voice[i]) * 1.05) * 0.92; }
   // gentle compressor + loudness normalise (~ -15 LUFS target approximated by RMS) + fade out
   let rms = 0; for (let i = 0; i < n; i++) rms += out[i] * out[i]; rms = Math.sqrt(rms / n) || 1; const g = Math.min(4, 0.16 / rms);
   let envv = 0; for (let i = 0; i < n; i++) { let x = out[i] * g; const ax = Math.abs(x); envv = ax > envv ? envv + (ax - envv) * 0.01 : envv * 0.9997; const over = Math.max(0, envv - 0.5); if (over > 0) x *= (0.5 + over * 0.5) / envv; out[i] = Math.max(-0.95, Math.min(0.95, x)); }

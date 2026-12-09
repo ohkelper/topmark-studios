@@ -24,16 +24,16 @@ posts anything for you.
 ## You need
 
 - Windows 10 or 11. Node.js is installed for you if it's missing.
-- A free AI key for writing the scripts: [aistudio.google.com](https://aistudio.google.com) → **Get API key**.
-  Paste it in the app under **Settings → AI & voices**. It stays on your PC. A no-key option (TopMark AI)
-  is coming.
+- **No AI key needed.** Scripts are written by **TopMark AI**, with a free daily allowance (about 5–8 videos a day).
+  For no daily limit, add your own free Gemini key from [aistudio.google.com](https://aistudio.google.com) under
+  **Settings → AI & drawing**. It stays on your PC.
 - Videos are drawn on your own PC by default, which can be slow. **Optional, and much faster:** connect your free GitHub
   account in **Settings → AI & voices → GitHub** and your videos are drawn on GitHub's computers instead. A free account
   gets about 2,000 minutes a month. The app makes a private project in your account for this and walks you through each step.
 
 ## Privacy
 
-Everything runs on your PC. Only the script prompt is sent to the AI service you choose. Your keys never leave your
+Everything runs on your PC. Only the script prompt is sent to the AI (TopMark AI, or the service whose key you add). Your keys never leave your
 computer. If you connect GitHub, each video's script and soundtrack are sent to **your own private** GitHub project
 to be drawn, and the finished video comes back to your PC.
 

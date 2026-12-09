@@ -8,7 +8,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 import os from 'node:os';
 import crypto from 'node:crypto';
 const installId = () => crypto.createHash('sha256').update(`${os.hostname()}|${os.userInfo().username}|topmark`).digest('hex').slice(0, 20);
-export const RELAY_DEFAULT = '';
+export const RELAY_DEFAULT = 'https://topmark-ai.topmark-studios.workers.dev';
 const relayOf = cfg => (cfg.relayUrl ?? RELAY_DEFAULT) || '';
 export const canWrite = cfg => !!cfg.apiKey || !!relayOf(cfg);
 async function relayChat(cfg, app, system, user, maxTokens, json) {

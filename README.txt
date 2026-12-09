@@ -12,7 +12,7 @@ SETUP (once)
   2. Double-click Install.bat and wait until it says "All done".
      It downloads about 1 GB (the free voice and the drawing tools).
      If Windows says "Windows protected your PC", click More info > Run anyway.
-     When it asks for an API key, you can paste one or press Enter to skip.
+     When it asks for an API key, just press Enter to skip. TopMark AI writes the scripts.
 
 EVERY DAY
   Double-click FlatReels or BlockReels on your desktop. A small black window opens
@@ -24,10 +24,9 @@ EVERY DAY
     BlockReels:  the "output" folder inside BlockReels
 
 AI FOR SCRIPTS
-  The scripts are written by an AI. For now you need your own free key:
-    1. Go to aistudio.google.com and click "Get API key" > "Create API key".
-    2. In FlatReels or BlockReels open Settings > AI & voices > My own AI key and paste it.
-  Keep your key private. TopMark AI (no key needed) is coming soon.
+  Scripts are written by TopMark AI: no key needed, with a free daily allowance
+  (about 5-8 videos a day). For no limit, add your own free Gemini key from
+  aistudio.google.com under Settings > AI & drawing. Keep your key private.
 
 FASTER WITH GITHUB (optional)
   Videos are drawn on your own PC unless you connect a free GitHub account:
