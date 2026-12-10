@@ -410,7 +410,8 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
     <div class="pane" data-p="about">
       <h4>About</h4>
       <p id="aboutText"></p>
-      <div class="kv"><span>Videos folder</span><code id="kOut"></code><span>Address</span><code id="kAddr"></code><span>Sister app</span><code id="kSister"></code></div>
+      <div class="kv"><span>Videos folder</span><code id="kOut"></code><span>Address</span><code id="kAddr"></code><span>Sister app</span><code id="kSister"></code><span>Version</span><code id="kVer"></code></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap"><button class="btn sm ghost" id="updCheck">Check for updates</button><span class="hint" id="updMsg"></span></div>
       <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="btn sm ghost" id="aboutSetup">Open the setup guide</button><a class="btn sm ghost" href="/license" target="_blank" rel="noopener">Read the license</a></div>
       <p class="hint" style="margin-top:18px">© <span class="yr"></span> TopMark Studios. Free for personal use. Original characters only. Nothing is ever uploaded or posted for you.</p>
     </div>
@@ -511,9 +512,16 @@ function banners(){
   const el=$('banners'); el.innerHTML='';
   if (!online) { el.innerHTML = `<div class="banner bad"><div class="grow"><b>${esc(app ? app.name : 'The app')} is not running.</b> <span class="hint">Double-click “Start ${esc(app ? app.name : 'FlatReels')}” on your PC and keep its window open, then reload this page.</span></div><button class="btn sm ghost" onclick="location.reload()">Reload</button></div>`; return; }
   if (!st) return;
+  const U = st.update || {}; if (U.available && localStorage.getItem('tm-skip-update') !== U.latest) el.insertAdjacentHTML('beforeend', `<div class="banner"><div class="grow"><b>Version ${esc(U.latest)} is ready.</b> <span class="hint">You have ${esc(U.version)}. Updating keeps your settings, voices, projects and videos.</span></div>${U.page ? `<a class="btn sm ghost" href="${esc(U.page)}" target="_blank" rel="noopener">What’s new</a>` : ''}<button class="btn sm ghost" onclick="localStorage.setItem('tm-skip-update','${esc(U.latest)}');banners()">Later</button><button class="btn sm primary" onclick="doUpdate()">Update now</button></div>`);
   if (!st.models) el.insertAdjacentHTML('beforeend', `<div class="banner"><div class="grow"><b>The voice needs a one-time download</b> <span class="hint">(about 330 MB)</span></div><button class="btn sm primary" onclick="run('/api/setup')">Download</button></div>`);
   if (!st.settings.canWrite) el.insertAdjacentHTML('beforeend', `<div class="banner bad"><div class="grow"><b>Nothing can write scripts yet.</b> <span class="hint">Add a free AI key to start making videos.</span></div><button class="btn sm ghost" onclick="openWelcome(2)">Set it up</button></div>`);
 }
+let wasUpdating = false;
+async function doUpdate(){ if (st.busy) return toast('Wait until the video that is being made has finished.'); wasUpdating = true; toast('Downloading the update…');
+  try { const r = await api('/api/update'); toast(`Updated to ${r.version}. Restarting…`); } catch(e) { wasUpdating = false; toast(e.message); } }
+function showVersion(){ const U = st.update || {}; $('kVer').textContent = U.version || 'developer copy (updates through git)'; $('updCheck').hidden = !U.version;
+  $('updMsg').textContent = !U.version ? '' : U.error ? `Could not check: ${U.error}` : U.available ? `Version ${U.latest} is ready.` : U.checked ? 'You have the newest version.' : ''; }
+$('updCheck').onclick = async () => { $('updMsg').textContent = 'Checking…'; try { const r = await fetch('/api/update'); st.update = await r.json(); showVersion(); banners(); if (st.update.available) { localStorage.removeItem('tm-skip-update'); banners(); } } catch { $('updMsg').textContent = offline(); } };
 function setBusy(){ if (!st) return; const busy = st.busy, ready = st.models && st.settings.canWrite;
   for (const id of ['makeBtn','dailyBtn']) $(id).disabled = !online || busy || !ready; $('stopBtn').hidden = !busy;
   if (busy) { $('progressSec').hidden=false; $('jobLabel').textContent = st.job.label; $('ideaBox').hidden = !st.job.idea; $('ideaText').textContent = st.job.idea || ''; $('progActions').hidden = true; if (!jobStart) jobStart = st.job.started || Date.now(); if (!tick) tick = setInterval(showElapsed, 1000); showElapsed(); }
@@ -630,7 +638,7 @@ function openSettings(pane='account'){ if (!st) return toast(offline()); const s
   $('sMKeyHint').textContent = s.hasMinimaxKey ? 'A key is saved. Leave this empty to keep it.' : 'Find it at platform.minimax.io → Account → API Keys. If it runs out, videos use the free Kokoro voice.';
   $('sEKeyHint').textContent = s.hasElevenKey ? 'A key is saved. Leave this empty to keep it.' : 'Find it at elevenlabs.io → Developers → API keys.';
   $('sKeyHint').textContent = s.hasKey ? 'A key is saved. Leave this empty to keep it.' : 'Get a free Gemini key at aistudio.google.com → Get API key.';
-  $('kOut').textContent = s.outputDir; $('kAddr').textContent = location.origin; $('kSister').textContent = st.sister.installed ? `${st.sister.name} (${st.sister.url})` : 'not installed';
+  showVersion(); $('kOut').textContent = s.outputDir; $('kAddr').textContent = location.origin; $('kSister').textContent = st.sister.installed ? `${st.sister.name} (${st.sister.url})` : 'not installed';
   showPane(pane); $('settings').showModal(); loadGh(); }
 $('pNotify').onchange = () => { if ($('pNotify').checked && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); };
 $('settingsBtn').onclick = () => openSettings(); $('navAvatar').onclick = () => openSettings('account');
@@ -695,8 +703,8 @@ function finishedAlert(ok){ const p = prefs(); if (p.sound) chime();
   if (p.notify && 'Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(ok ? 'Your video is ready' : `${app.name} stopped`, { body: ok ? `Open ${app.name} to watch it.` : `Something went wrong. Open ${app.name} to see why.`, icon: '/logo.png' }); }
 
 const es = new EventSource('/api/events');
-es.onopen = () => { if (!online) { online = true; banners(); setBusy(); loadVideos(); loadScripts(); } };
-es.onmessage = e => { const d = JSON.parse(e.data); online = true;
+es.onopen = () => { if (wasUpdating) return location.reload(); /* the new version's page */ if (!online) { online = true; banners(); setBusy(); loadVideos(); loadScripts(); } };
+es.onmessage = e => { const d = JSON.parse(e.data); online = true; if (d.updating) wasUpdating = true; if (typeof d.updating === 'string') toast('Update: ' + d.updating);
   if (d.history) { logLines = d.history.slice(); if (logLines.length) $('progressSec').hidden=false; }
   if (d.line) logLines.push(d.line);
   if (d.status) { st = d.status;

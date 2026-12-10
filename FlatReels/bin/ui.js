@@ -11,6 +11,7 @@ import path from 'node:path';
 import { spawn, exec } from 'node:child_process';
 import { P, loadConfig, saveConfig, OUTDIR, PROJ } from '../src/config.js';
 import { canWrite } from '../src/ai.js';
+import { checkUpdate, applyUpdate, installedVersion } from '../src/update.js';
 import { useGitHub, ghState, ghWindow, connectGitHub, resetCloudReady } from '../src/cloud.js';
 
 const PORT = Number(process.env.FLATREELS_PORT) || 4848;
@@ -27,6 +28,12 @@ let idleTimer = null;
 function checkIdle() { clearTimeout(idleTimer); if (!process.env.TOPMARK_APP || clients.size || job) return; idleTimer = setTimeout(() => { if (!clients.size && !job) process.exit(0); }, 60000); }
 // a short one-line version of the idea for titles; the full text (with its line breaks) is sent separately
 const short = t => { const s = String(t).replace(/\s+/g, ' ').trim(); return s.length > 80 ? s.slice(0, 80).trimEnd() + '…' : s; };
+// updates: checked on launch and every 6 hours; installing restarts this window's program (and the sister app's)
+let upd = { version: installedVersion() }, updating = false;
+async function refreshUpdate() { if (!upd.version) return upd; try { upd = await checkUpdate(); } catch (e) { upd = { ...upd, error: e.message, checked: Date.now() }; } push({ status: status() }); return upd; }
+function restart() { for (const c of clients) c.end(); server.closeAllConnections?.(); server.close(() => {
+  const env = { ...process.env, FLATREELS_NO_BROWSER: '1', BLOCKREELS_NO_BROWSER: '1' }; /* the open window reconnects by itself */
+  spawn(process.execPath, process.argv.slice(1), { cwd: P(), env, detached: true, stdio: 'ignore', windowsHide: true }).unref(); process.exit(0); }); }
 function push(ev) { const s = `data: ${JSON.stringify(ev)}\n\n`; for (const c of clients) c.write(s); }
 function addLine(t) { for (const l of String(t).split(/\r?\n/)) { if (!l.trim()) continue; lines.push(l); if (lines.length > 2000) lines.shift(); push({ line: l }); } }
 
@@ -53,6 +60,7 @@ function status() {
     // the key itself never leaves this program; the page only learns whether one is set
     settings: { provider: cfg.provider, model: f.model || '', hasKey: !!cfg.apiKey, canWrite: canWrite(cfg), relay: !cfg.apiKey && canWrite(cfg), relayReady: canWrite({ ...cfg, apiKey: '' }), quality: cfg.quality, voiceEngine: cfg.voiceEngine || 'kokoro',
       hasElevenKey: !!cfg.elevenKey, hasMinimaxKey: !!cfg.minimaxKey, minimaxModel: cfg.minimaxModel || 'speech-2.8-hd', elevenModel: cfg.elevenModel, customRules: cfg.customRules || '', renderOn: cfg.renderOn || 'auto', drawsOnGitHub: useGitHub(cfg), outputDir: OUTDIR(cfg) },
+    update: upd, updating,
     profile: profile(), prefs: { ...PREF_DEFAULTS, ...(f.prefs || {}) } };
 }
 
@@ -109,6 +117,16 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/font900') return sendFile(req, res, P('assets', 'fonts', 'montserrat-latin-900-normal.woff2'), 'font/woff2');
     if (u.pathname === '/license') return sendFile(req, res, P('LICENSE'), 'text/plain; charset=utf-8');
     if (u.pathname === '/api/status') return json(res, status());
+    if (u.pathname === '/api/update' && req.method === 'GET') return json(res, await refreshUpdate());
+    if (u.pathname === '/api/update' && req.method === 'POST') {
+      if (job) throw new Error('Wait until the video that is being made has finished.'); if (updating) throw new Error('The update is already being installed.');
+      if (!upd.available) await refreshUpdate(); if (!upd.available) throw new Error(upd.version ? 'You already have the newest version.' : 'This copy updates through git, not here.');
+      updating = true; push({ updating: true });
+      try { const v = await applyUpdate(upd, t => { addLine('update: ' + t); push({ updating: t }); }); json(res, { ok: true, version: v });
+        fetch(`http://127.0.0.1:${SISTER.port}/api/restart`, { method: 'POST' }).catch(() => {}); /* the sister app was updated too */
+        setTimeout(restart, 600); return; }
+      catch (e) { updating = false; push({ updating: false }); throw e; } }
+    if (u.pathname === '/api/restart' && req.method === 'POST') { if (job) return json(res, { ok: false, busy: true }); json(res, { ok: true }); setTimeout(restart, 300); return; }
     if (u.pathname === '/api/windows') return json(res, { open: clients.size });
     if (u.pathname === '/api/videos') return json(res, videos());
     if (u.pathname === '/api/events') { res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
@@ -180,4 +198,4 @@ server.on('error', e => {
 function openBrowser(url) { if (!url) { url = `http://localhost:${PORT}`; if (process.env.FLATREELS_NO_BROWSER) return; }
   // an Edge app window (no tabs or address bar) feels like a normal program; fall back to the default browser
   if (process.platform === 'win32') exec(`start "" msedge --app=${url}`, e => { if (e) exec(`start "" "${url}"`); }); else if (process.platform === 'darwin') exec(`open ${url}`); else exec(`xdg-open ${url}`); }
-server.listen(PORT, '127.0.0.1', () => { console.log(`FlatReels (TopMark Studios) is open at http://localhost:${PORT}\nKeep this window open while you use it. Close it to quit.`); openBrowser(); });
+server.listen(PORT, '127.0.0.1', () => { setTimeout(refreshUpdate, 4000); setInterval(refreshUpdate, 6 * 3600e3).unref(); console.log(`FlatReels (TopMark Studios) is open at http://localhost:${PORT}\nKeep this window open while you use it. Close it to quit.`); openBrowser(); });
