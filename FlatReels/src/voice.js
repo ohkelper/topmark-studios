@@ -8,6 +8,7 @@ import { P, log } from './config.js';
 import { loadLexicon, unknownWords, resolveWords, speakable } from './lexicon.js';
 import { pronounce } from './ai.js';
 import { elevenLine, elevenInfo, QuotaError } from './eleven.js';
+import { minimaxLine } from './minimax.js';
 import { hasVoiceover, splitVoiceover, voiceoverFile } from './ownvoice.js';
 const require = createRequire(import.meta.url);
 const so = require('sherpa-onnx-node');
@@ -154,20 +155,25 @@ export async function recordVoices(cfg, dir, { only = null } = {}) {
       try { return await recordAll(cfg, dir, only, 'elevenlabs'); }
       catch (e) { if (!(e instanceof QuotaError)) throw e; log(`  ${e.message}. Using the free Kokoro voice for this video instead.`); engine = 'kokoro'; } }
   }
+  if (engine === 'minimax') {
+    if (!cfg.minimaxKey) { log('  no MiniMax key set, using the free Kokoro voice'); engine = 'kokoro'; }
+    else try { return await recordAll(cfg, dir, only, 'minimax'); }
+    catch (e) { if (!(e instanceof QuotaError)) throw e; log(`  ${e.message}. Using the free Kokoro voice for this video instead.`); engine = 'kokoro'; }
+  }
   return recordAll(cfg, dir, only, engine);
 }
 
 async function recordAll(cfg, dir, only, engine) {
-  const sp = JSON.parse(fs.readFileSync(`${dir}/screenplay.json`, 'utf8')); const kokoro = engine === 'kokoro', eleven = engine === 'elevenlabs';
-  const c2 = { ...cfg, voiceEngine: eleven ? 'kokoro' : engine };
+  const sp = JSON.parse(fs.readFileSync(`${dir}/screenplay.json`, 'utf8')); const kokoro = engine === 'kokoro', eleven = engine === 'elevenlabs', mini = engine === 'minimax', cloud = eleven || mini;
+  const c2 = { ...cfg, voiceEngine: cloud ? 'kokoro' : engine };
   if (kokoro) { if (!kokoroModel()) load(c2); await prepareWords(cfg, sp.scenes.flatMap(s => s.beats.filter(b => b.line).map(b => b.line.text))); }
-  if (!eleven) load(c2);
+  if (!cloud) load(c2);
   fs.mkdirSync(`${dir}/lines`, { recursive: true });
   const lines = sp.scenes.flatMap(s => s.beats.filter(b => b.line).map(b => b.line)); const out = [];
   // reuse lines that were already recorded with the same text and voice
   let prev = []; try { prev = JSON.parse(fs.readFileSync(`${dir}/voice.json`, 'utf8')).keys || []; } catch {}
   const voiceOf = ln => { if (ln.who === 'narrator') return sp.narrator || 'narrator'; const c = sp.cast[ln.who] || {}; let n = c.voice || c.preset || 'kid'; n = ALIAS[n] || n; return REF_TEXT[n] !== undefined || KVOICE[n] ? n : 'kid'; };
-  const keyOf = ln => `${{ kokoro: 'k3', elevenlabs: 'e2', pocket: 'p' }[engine]}|${voiceOf(ln)}|${ln.emotion}|${ln.text}`;
+  const keyOf = ln => `${{ kokoro: 'k3', elevenlabs: 'e2', minimax: 'm1', pocket: 'p' }[engine]}|${voiceOf(ln)}|${ln.emotion}|${ln.text}`;
   for (let i = 0; i < lines.length; i++) {
     const ln = lines[i];
     const file = `${dir}/lines/${String(i).padStart(3, '0')}.wav`; let s;
@@ -175,12 +181,12 @@ async function recordAll(cfg, dir, only, engine) {
     else {
       const name = voiceOf(ln);
       const speed = EMO_SPEED[ln.emotion] || 1; const parts = [];
-      if (eleven) { const a = await elevenLine(cfg, name, ln.text, ln.emotion, speed, lines[i - 1]?.text || '', lines[i + 1]?.text || ''); const [x, y] = voicedSpan(a); parts.push(a.slice(Math.max(0, x - 300), Math.min(a.length, y + 900))); }
+      if (cloud) { const a = mini ? await minimaxLine(cfg, name, ln.text, ln.emotion, speed) : await elevenLine(cfg, name, ln.text, ln.emotion, speed, lines[i - 1]?.text || '', lines[i + 1]?.text || ''); const [x, y] = voicedSpan(a); parts.push(a.slice(Math.max(0, x - 300), Math.min(a.length, y + 900))); }
       else { const ps = kokoro ? sentences(ln.text) : phrases(ln.text);
         ps.forEach((p, k) => { parts.push(kokoro ? kokoroPhrase(p, name, speed) : phrase(p, name, speed)); if (k < ps.length - 1) parts.push(new Float32Array(Math.round(SR * pauseAfter(p)))); }); }
       const n = parts.reduce((a, p) => a + p.length, 0); s = new Float32Array(n); let o = 0; for (const p of parts) { s.set(p, o); o += p.length; }
       const f = Math.floor(0.01 * SR); for (let k = 0; k < f; k++) s[k] *= k / f; for (let k = 0; k < 4 * f; k++) s[s.length - 1 - k] *= k / (4 * f);
-      if (eleven || kokoro) { s = polish(s); for (let k = 0; k < f; k++) s[k] *= k / f; }
+      if (cloud || kokoro) { s = polish(s); for (let k = 0; k < f; k++) s[k] *= k / f; }
       else { let m = 0; for (const x of s) m = Math.max(m, Math.abs(x)); if (m) for (let k = 0; k < s.length; k++) s[k] = s[k] / m * 0.8; }
       writeWav(file, s, SR); log(`  voice ${i + 1}/${lines.length} ${ln.who}: ${(s.length / SR).toFixed(1)}s  "${ln.text.slice(0, 50)}"`);
     }

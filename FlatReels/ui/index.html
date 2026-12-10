@@ -82,6 +82,7 @@ textarea:focus, input:focus, select:focus { border-color:color-mix(in srgb, var(
 .composer textarea { background:transparent; border:0; padding:0; min-height:112px; resize:none; font-family:var(--serif); font-size:28px; line-height:1.25; box-shadow:none; }
 .composer textarea::placeholder { color:var(--faint); }
 .composer .meta-line { display:flex; justify-content:space-between; gap:10px; color:var(--faint); font-size:12.5px; padding:6px 0 0; }
+.composer.script textarea { font:14.5px/1.7 'Cascadia Mono', Consolas, monospace; min-height:340px; resize:vertical; }
 .try { display:flex; gap:8px; flex-wrap:wrap; padding:10px 28px 4px; }
 .try button { border:1px solid var(--line); background:transparent; border-radius:var(--pill); padding:6px 13px; font-size:13px; color:var(--dim); cursor:pointer; transition:color .2s, border-color .2s; }
 .try button:hover { color:var(--text); border-color:var(--line-2); }
@@ -110,7 +111,9 @@ section.sec { margin-top:64px; }
 .sec-head { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:20px; } .sec-head h2 { font-family:var(--serif); font-size:44px; line-height:1; } .sec-head .hint { flex:1; }
 /* progress */
 .prog-top { display:flex; gap:12px; align-items:center; }
-.prog-top h3 { flex:1; font-family:var(--serif); font-size:28px; line-height:1.15; }
+.prog-top h3 { flex:1; font-family:var(--serif); font-size:24px; line-height:1.2; overflow-wrap:anywhere; }
+#ideaText { background:var(--surface-2); color:var(--text); font:15px/1.7 var(--font); white-space:pre-wrap; max-height:420px; }
+#progressSec.min .steps, #progressSec.min details, #progressSec.min .prog-actions { display:none; } #progressSec.min .card { padding:18px 24px; } #progressSec.min .statusline { margin-top:10px; }
 .elapsed { font-variant-numeric:tabular-nums; color:var(--dim); font-size:13.5px; }
 .steps { display:grid; grid-template-columns:repeat(5,1fr); margin:24px 0 18px; position:relative; }
 .step { position:relative; text-align:center; font-size:13px; color:var(--faint); padding-top:22px; }
@@ -232,6 +235,7 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
       </div>
       <div class="try" id="ideas"></div>
       <div class="opts">
+        <div class="opt" id="modeOpt" hidden><span class="label">From</span><div class="seg" id="modeSeg"><button data-v="idea">An idea</button><button data-v="script">My script</button></div></div>
         <div class="opt"><span class="label">Kind</span><div class="seg" id="typeSeg"></div></div>
         <div class="opt" id="aspectOpt"><span class="label">Shape</span><div class="seg" id="aspectSeg"><button data-v="portrait">Vertical</button><button data-v="landscape">Landscape</button></div></div>
         <div class="opt" id="voiceOpt"><span class="label">Voice</span><div class="seg" id="voiceSeg"><button data-v="ai">Narrator</button><button data-v="mine">Mine</button></div></div>
@@ -247,11 +251,12 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
 
   <section class="sec" id="progressSec" hidden>
     <div class="card">
-      <div class="prog-top"><h3 id="jobLabel">Working…</h3><span class="elapsed" id="elapsed"></span><button class="btn sm danger" id="stopBtn">Stop</button></div>
+      <div class="prog-top"><h3 id="jobLabel">Working…</h3><span class="elapsed" id="elapsed"></span><button class="btn sm danger" id="stopBtn">Stop</button><button class="icon-btn" id="minBtn" title="Minimise">–</button></div>
       <div class="steps" id="steps"></div>
       <div class="bar"><i id="barFill"></i></div>
       <div class="statusline" id="statusLine"></div>
       <div class="prog-actions" id="progActions" hidden><button class="btn sm primary" id="retryBtn">Try again</button><button class="btn sm ghost" id="copyLogBtn">Copy the log</button><button class="btn sm quiet" id="hideProgBtn">Hide</button></div>
+      <details id="ideaBox" hidden><summary>Your idea</summary><pre id="ideaText"></pre></details>
       <details><summary>Full log</summary><pre id="log"></pre></details>
     </div>
   </section>
@@ -381,13 +386,21 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
         <label class="f">API key</label><input id="sKey" type="password" autocomplete="off" placeholder="Paste your key">
         <div class="hint" id="sKeyHint" style="margin-top:6px"></div>
       </div>
+      <label class="f">Your own rules for the AI</label><textarea id="sRules" rows="5" maxlength="4000" placeholder="e.g. Keep sentences short. End every video with a question. Never use the word 'journey'."></textarea>
+      <div class="hint" style="margin-top:6px">Added to every script the AI writes or rewrites in this app.</div>
       <label class="f">Voices</label>
-      <select id="sVoice"><option value="kokoro">Kokoro (free, runs on this PC)</option><option value="elevenlabs">ElevenLabs (your ElevenLabs key)</option></select>
+      <select id="sVoice"><option value="kokoro">Kokoro (free, runs on this PC)</option><option value="elevenlabs">ElevenLabs (your ElevenLabs key)</option><option value="minimax">MiniMax (your MiniMax key)</option></select>
       <div id="elevenBox" hidden>
         <label class="f">ElevenLabs API key</label><input id="sEKey" type="password" autocomplete="off" placeholder="Paste your ElevenLabs key">
         <div class="hint" id="sEKeyHint" style="margin-top:6px"></div>
         <label class="f">ElevenLabs model</label>
         <select id="sEModel"><option value="eleven_multilingual_v2">Multilingual v2 (best quality)</option><option value="eleven_flash_v2_5">Flash v2.5 (half the credits)</option></select>
+      </div>
+      <div id="minimaxBox" hidden>
+        <label class="f">MiniMax API key</label><input id="sMKey" type="password" autocomplete="off" placeholder="Paste your MiniMax key">
+        <div class="hint" id="sMKeyHint" style="margin-top:6px"></div>
+        <label class="f">MiniMax model</label>
+        <select id="sMModel"><option value="speech-2.8-hd">Speech 2.8 HD (best quality)</option><option value="speech-2.8-turbo">Speech 2.8 Turbo (cheaper, faster)</option></select>
       </div>
       <div id="renderBox"><label class="f">Where videos are drawn</label><div class="seg" id="sRender"><button data-v="auto">Automatic</button><button data-v="github">On GitHub</button><button data-v="pc">On this PC</button></div>
         <div class="hint" style="margin-top:6px">Automatic uses GitHub when it is connected, and this PC otherwise.</div>
@@ -412,7 +425,7 @@ const $ = id => document.getElementById(id);
 const COFFEE_URL = 'https://exterity.gumroad.com/l/coffee';
 if (COFFEE_URL) { $('coffeeBtn').href = COFFEE_URL; $('coffeeBtn').hidden = false; }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
-let st = null, app = null, type = '', voice = 'ai', aspect = 'portrait', logLines = [], vids = [], vf = 'all', online = true, first = true, lastReq = null, jobStart = 0, tick = null;
+let mode = 'idea', st = null, app = null, type = '', voice = 'ai', aspect = 'portrait', logLines = [], vids = [], vf = 'all', online = true, first = true, lastReq = null, jobStart = 0, tick = null;
 const STEPS = [['script','Script'],['voices','Voice'],['check','Checking'],['render','Drawing'],['done','Done']];
 const IDEAS = { story: ['A baker accidentally saves a town','A lost sailor finds an island that is not on any map','The mistake that invented potato chips','A king bans laughing'],
   fact: ['Why the Moon has phases','How volcanoes erupt','What happens near a black hole','How bees make honey'],
@@ -453,7 +466,7 @@ function setApp(){ app = st.app; const r = document.documentElement; if (r.datas
   segFill('typeSeg', app.kinds); segFill('pType', app.kinds);
   $('vFilter').innerHTML = `<button data-v="all">All <small id="nAll"></small></button>` + app.kinds.map(([v,n]) => `<button data-v="${v}">${n} <small id="n_${v}"></small></button>`).join('') + (app.landscape ? `<button data-v="land">Landscape <small id="n_land"></small></button>` : '');
   segPick('vFilter', vf);
-  $('aspectOpt').hidden = !app.landscape; $('voiceOpt').hidden = !app.ownVoice; $('pAspectBox').hidden = !app.landscape; $('pVoiceBox').hidden = !app.ownVoice;
+  $('modeOpt').hidden = !app.ownScript; $('aspectOpt').hidden = !app.landscape; $('voiceOpt').hidden = !app.ownVoice; $('pAspectBox').hidden = !app.landscape; $('pVoiceBox').hidden = !app.ownVoice;
   $('aboutText').textContent = `${app.name} makes ${COPY[app.id].tag.charAt(0).toLowerCase() + COPY[app.id].tag.slice(1)} It is a TopMark Studios project, alongside ${st.sister.name}.`; }
 // the engine opens the sister app in its own app window; other systems get a normal browser tab
 async function openSister(){ const btn = $('sisterBtn'); btn.disabled = true;
@@ -464,16 +477,19 @@ $('sisterBtn').onclick = openSister;
 const DRAFT = () => 'tm-draft-' + (app ? app.id : 'x');
 function renderMake(){ if (!app) return;
   if (!app.landscape) aspect = 'portrait'; if (!app.ownVoice) voice = 'ai'; if (!app.kinds.some(k => k[0]===type)) type = app.kinds[0][0];
+  if (!app.ownScript) mode = 'idea'; segPick('modeSeg', mode); document.querySelector('.composer').classList.toggle('script', mode === 'script');
+  $('idea').placeholder = mode === 'script' ? 'Paste your whole script: style notes, then SCENE 1, VISUAL, ON SCREEN, VOICE…' : 'A baker accidentally saves a town…';
   segPick('typeSeg', type); segPick('aspectSeg', aspect); segPick('voiceSeg', voice);
   $('makeBtn').innerHTML = (voice==='mine' ? 'Write the script' : 'Make video') + ' <kbd>Ctrl ↵</kbd>';
   const gh = st.settings.drawsOnGitHub, eta = ETA[app.id][gh ? 'github' : 'pc'];
-  $('makeHint').textContent = voice==='mine' ? 'You record it, then upload it below.' : `${aspect==='landscape' ? '16:9' : '9:16'} · drawn ${gh ? 'on GitHub' : 'on this PC'}, ${eta}`;
-  const ideas = prefs().ideas ? IDEAS[type] || [] : []; $('ideas').hidden = !ideas.length;
+  $('makeHint').textContent = mode === 'script' ? 'Every VOICE line is narrated word for word; scenes are acted out with the characters and text cards. Up to 10 minutes.' : voice==='mine' ? 'You record it, then upload it below.' : `${aspect==='landscape' ? '16:9' : '9:16'} · drawn ${gh ? 'on GitHub' : 'on this PC'}, ${eta}`;
+  const ideas = prefs().ideas && mode === 'idea' ? IDEAS[type] || [] : []; $('ideas').hidden = !ideas.length;
   $('ideas').innerHTML = ideas.map((i,n) => `<button data-i="${n}">${esc(i)}</button>`).join('');
   setBusy(); }
 $('ideas').onclick = e => { const n = e.target.dataset.i; if (n != null) { $('idea').value = IDEAS[type][n]; ideaChanged(); $('idea').focus(); } };
 function ideaChanged(){ const v = $('idea').value; const w = v.trim() ? v.trim().split(/\s+/).length : 0; $('ideaCount').textContent = `${w} word${w === 1 ? '' : 's'}`; if (app) localStorage.setItem(DRAFT(), v); }
 $('idea').oninput = ideaChanged;
+$('modeSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { mode=v; renderMake(); } };
 $('typeSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { type=v; renderMake(); } };
 $('aspectSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { aspect=v; renderMake(); } };
 $('voiceSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if (v) { voice=v; renderMake(); } };
@@ -500,7 +516,7 @@ function banners(){
 }
 function setBusy(){ if (!st) return; const busy = st.busy, ready = st.models && st.settings.canWrite;
   for (const id of ['makeBtn','dailyBtn']) $(id).disabled = !online || busy || !ready; $('stopBtn').hidden = !busy;
-  if (busy) { $('progressSec').hidden=false; $('jobLabel').textContent = st.job.label; $('progActions').hidden = true; if (!jobStart) jobStart = st.job.started || Date.now(); if (!tick) tick = setInterval(showElapsed, 1000); showElapsed(); }
+  if (busy) { $('progressSec').hidden=false; $('jobLabel').textContent = st.job.label; $('ideaBox').hidden = !st.job.idea; $('ideaText').textContent = st.job.idea || ''; $('progActions').hidden = true; if (!jobStart) jobStart = st.job.started || Date.now(); if (!tick) tick = setInterval(showElapsed, 1000); showElapsed(); }
   else { clearInterval(tick); tick = null; jobStart = 0; $('elapsed').textContent = ''; } }
 function showElapsed(){ if (!jobStart) return; const s = Math.max(0, Math.round((Date.now() - jobStart) / 1000)); $('elapsed').textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} elapsed`; }
 
@@ -544,7 +560,7 @@ function progress(){
 }
 
 async function run(p, b){ try { await api(p, b); if (['/api/make','/api/script','/api/daily','/api/build'].includes(p)) { lastReq = [p, b]; setTimeout(() => $('progressSec').scrollIntoView({ block:'center' }), 300); } } catch(e){ toast(e.message); } }
-function make(){ const idea=$('idea').value.trim(); if(!idea) { $('idea').focus(); return toast('Describe your idea first'); } if ($('makeBtn').disabled) return; run(voice==='mine' ? '/api/script' : '/api/make', { idea, type, aspect }); }
+function make(){ const idea=$('idea').value.trim(); if(!idea) { $('idea').focus(); return toast('Describe your idea first'); } if ($('makeBtn').disabled) return; run(voice==='mine' ? '/api/script' : '/api/make', { idea, type, aspect, ownScript: mode === 'script' }); }
 $('makeBtn').onclick = make;
 $('dailyBtn').onclick = () => { if (confirm(`Make two new videos now (${app.daily}) on topics the AI picks?`)) run('/api/daily'); };
 $('stopBtn').onclick = () => { if (confirm('Stop making this video?')) run('/api/stop'); };
@@ -552,6 +568,8 @@ $('folderBtn').onclick = () => run('/api/open', {});
 $('retryBtn').onclick = () => { if (lastReq) run(...lastReq); };
 $('copyLogBtn').onclick = () => copy(logLines.join('\n'), 'Log');
 $('hideProgBtn').onclick = () => { $('progressSec').hidden = true; };
+function setMin(on){ $('progressSec').classList.toggle('min', on); $('minBtn').textContent = on ? '+' : '–'; $('minBtn').title = on ? 'Expand' : 'Minimise'; localStorage.setItem('tm-prog-min', on ? '1' : ''); }
+$('minBtn').onclick = () => setMin(!$('progressSec').classList.contains('min')); setMin(!!localStorage.getItem('tm-prog-min'));
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !document.querySelector('dialog[open]')) { e.preventDefault(); make(); }
   if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); $('vSearch').focus(); } });
@@ -608,22 +626,24 @@ function openSettings(pane='account'){ if (!st) return toast(offline()); const s
   // TopMark AI only shows once the service is actually online
   $('cRelay').hidden = !s.relayReady; pickAi(s.relay && s.relayReady ? 'relay' : 'own');
   $('sProvider').value=s.provider||'gemini'; $('sModel').value=s.model||''; $('sQuality').value=s.quality||'auto'; $('sKey').value='';
-  $('sVoice').value=s.voiceEngine||'kokoro'; $('sEModel').value=s.elevenModel||'eleven_multilingual_v2'; $('sEKey').value=''; $('elevenBox').hidden = $('sVoice').value!=='elevenlabs';
+  $('sRules').value=s.customRules||''; $('sVoice').value=s.voiceEngine||'kokoro'; $('sEModel').value=s.elevenModel||'eleven_multilingual_v2'; $('sEKey').value=''; $('sMKey').value=''; $('sMModel').value=s.minimaxModel||'speech-2.8-hd'; $('sVoice').querySelector('[value=minimax]').hidden = !app.minimax; voiceBoxes();
+  $('sMKeyHint').textContent = s.hasMinimaxKey ? 'A key is saved. Leave this empty to keep it.' : 'Find it at platform.minimax.io → Account → API Keys. If it runs out, videos use the free Kokoro voice.';
   $('sEKeyHint').textContent = s.hasElevenKey ? 'A key is saved. Leave this empty to keep it.' : 'Find it at elevenlabs.io → Developers → API keys.';
   $('sKeyHint').textContent = s.hasKey ? 'A key is saved. Leave this empty to keep it.' : 'Get a free Gemini key at aistudio.google.com → Get API key.';
   $('kOut').textContent = s.outputDir; $('kAddr').textContent = location.origin; $('kSister').textContent = st.sister.installed ? `${st.sister.name} (${st.sister.url})` : 'not installed';
   showPane(pane); $('settings').showModal(); loadGh(); }
 $('pNotify').onchange = () => { if ($('pNotify').checked && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); };
 $('settingsBtn').onclick = () => openSettings(); $('navAvatar').onclick = () => openSettings('account');
-$('sVoice').onchange = () => $('elevenBox').hidden = $('sVoice').value!=='elevenlabs'; $('sCancel').onclick = () => $('settings').close();
+function voiceBoxes() { $('elevenBox').hidden = $('sVoice').value!=='elevenlabs'; $('minimaxBox').hidden = $('sVoice').value!=='minimax'; }
+$('sVoice').onchange = voiceBoxes; $('sCancel').onclick = () => $('settings').close();
 $('aboutSetup').onclick = () => { $('settings').close(); openWelcome(0); };
 $('sSave').onclick = async () => { try {
     if (aiw === 'relay' && st.settings.hasKey && !confirm('Switch to TopMark AI? Your own AI key will be removed from this app.')) return;
-    const r = await api('/api/settings', { provider:$('sProvider').value, model:$('sModel').value, apiKey: aiw==='own' ? $('sKey').value : '', removeKey: aiw==='relay', quality:$('sQuality').value, voiceEngine:$('sVoice').value, elevenKey:$('sEKey').value, elevenModel:$('sEModel').value, renderOn:draft.sRender,
+    const r = await api('/api/settings', { provider:$('sProvider').value, model:$('sModel').value, apiKey: aiw==='own' ? $('sKey').value : '', removeKey: aiw==='relay', quality:$('sQuality').value, voiceEngine:$('sVoice').value, elevenKey:$('sEKey').value, minimaxKey:$('sMKey').value, minimaxModel:$('sMModel').value, elevenModel:$('sEModel').value, customRules:$('sRules').value, renderOn:draft.sRender,
       profile:{ name:$('aName').value, channel:$('aChannel').value, handle:$('aHandle').value, email:$('aEmail').value },
       prefs:{ type:draft.pType, aspect:draft.pAspect, voice:draft.pVoice, ideas:$('pIdeas').checked, confirmDelete:$('pConfirm').checked, notify:$('pNotify').checked, sound:$('pSound').checked } });
     st = r; type = r.prefs.type; aspect = r.prefs.aspect; voice = r.prefs.voice;
-    $('sKey').value=''; $('sEKey').value=''; $('settings').close(); showProfile(); banners(); renderMake(); toast('Saved'); } catch(e){ toast(e.message); } };
+    $('sKey').value=''; $('sEKey').value=''; $('sMKey').value=''; $('settings').close(); showProfile(); banners(); renderMake(); toast('Saved'); } catch(e){ toast(e.message); } };
 
 /* ---------- GitHub drawing (Settings box and the setup guide share this) ---------- */
 let ghTarget = ['ghText', 'ghBtns'];

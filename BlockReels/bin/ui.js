@@ -26,13 +26,15 @@ const clients = new Set(); // open progress streams
 // started as an app (desktop icon): quit a minute after the last window closes, but never while a video is being made
 let idleTimer = null;
 function checkIdle() { clearTimeout(idleTimer); if (!process.env.TOPMARK_APP || clients.size || job) return; idleTimer = setTimeout(() => { if (!clients.size && !job) process.exit(0); }, 60000); }
+// a short one-line version of the idea for titles; the full text (with its line breaks) is sent separately
+const short = t => { const s = String(t).replace(/\s+/g, ' ').trim(); return s.length > 80 ? s.slice(0, 80).trimEnd() + '…' : s; };
 function push(ev) { const s = `data: ${JSON.stringify(ev)}\n\n`; for (const c of clients) c.write(s); }
 function addLine(t) { for (const l of String(t).split(/\r?\n/)) { if (!l.trim()) continue; lines.push(l); if (lines.length > 2000) lines.shift(); push({ line: l }); } }
 
-function startJob(kind, label, args) {
+function startJob(kind, label, args, idea = '') {
   if (job) throw new Error('Already working on something. Wait for it to finish or press Stop.');
   lines = []; const child = spawn(process.execPath, [CLI, ...args], { cwd: P(), env: process.env, windowsHide: true });
-  job = { kind, label, child, started: Date.now() }; push({ status: status() }); addLine(`▶ ${label}`);
+  job = { kind, label, child, started: Date.now(), idea }; push({ status: status() }); addLine(`▶ ${label}`);
   child.stdout.on('data', d => addLine(d)); child.stderr.on('data', d => addLine(d)); child.on('error', e => addLine('ERROR: ' + e.message));
   child.on('close', code => { addLine(code === 0 ? '✔ finished' : (job?.stopped ? '■ stopped' : '✖ stopped with an error (see above)')); job = null; push({ status: status(), done: true }); checkIdle(); });
 }
@@ -47,11 +49,11 @@ const PREF_DEFAULTS = { type: APP.kinds[0][0], voice: 'ai', aspect: 'portrait', 
 function status() {
   const cfg = loadConfig(); const f = fileCfg();
   return { app: APP, sister: { name: SISTER.name, url: `http://localhost:${SISTER.port}`, installed: fs.existsSync(path.join(SISTER.dir(), SISTER.ui)) },
-    busy: !!job, job: job && { kind: job.kind, label: job.label, started: job.started },
+    busy: !!job, job: job && { kind: job.kind, label: job.label, started: job.started, idea: job.idea },
     models: (cfg.voiceEngine || 'kokoro') === 'pocket' ? fs.existsSync(P('models', 'pocket', 'lm_main.onnx')) : fs.existsSync(P('models', 'kokoro', 'model.onnx')),
     // the key itself never leaves this program; the page only learns whether one is set
     settings: { provider: cfg.provider, model: f.model || '', hasKey: !!cfg.apiKey, canWrite: canWrite(cfg), relay: !cfg.apiKey && canWrite(cfg), relayReady: canWrite({ ...cfg, apiKey: '' }), quality: cfg.quality, voiceEngine: cfg.voiceEngine || 'kokoro',
-      hasElevenKey: !!cfg.elevenKey, elevenModel: cfg.elevenModel, renderOn: cfg.renderOn || 'auto', drawsOnGitHub: useGitHub(cfg), outputDir: OUT() },
+      hasElevenKey: !!cfg.elevenKey, elevenModel: cfg.elevenModel, customRules: cfg.customRules || '', renderOn: cfg.renderOn || 'auto', drawsOnGitHub: useGitHub(cfg), outputDir: OUT() },
     profile: profile(), prefs: { ...PREF_DEFAULTS, ...(f.prefs || {}) } };
 }
 
@@ -119,7 +121,7 @@ const server = http.createServer(async (req, res) => {
         if (open) exec(`powershell -NoProfile -Command "(New-Object -ComObject WScript.Shell).AppActivate('${SISTER.name}')"`, { windowsHide: true }); else openBrowser(url); }
       return json(res, { ok: true, url, opened: process.platform === 'win32' }); }
     if (u.pathname === '/api/make') { const idea = str(b.idea, 1e5); if (!idea) throw new Error('Type an idea first.'); if (idea.length > 20000) throw new Error('That idea is too long (over 20,000 characters). Please shorten it.'); /* Windows caps a command at ~32k characters */ const inf = b.type === 'informative';
-      startJob('make', `Making ${inf ? 'an informative' : 'a funny'} video: ${idea}`, ['make', idea, ...(inf ? ['--informative'] : [])]); return json(res, { ok: true }); }
+      startJob('make', `Making ${inf ? 'an informative' : 'a funny'} video: ${short(idea)}`, ['make', idea, ...(inf ? ['--informative'] : [])], idea); return json(res, { ok: true }); }
     if (u.pathname === '/api/daily') { startJob('daily', "Making today's 2 videos (1 funny + 1 informative)", ['daily']); return json(res, { ok: true }); }
     if (u.pathname === '/api/setup') { startJob('setup', 'Downloading voice models (one time)', ['setup']); return json(res, { ok: true }); }
     if (u.pathname === '/api/stop') { if (job) { job.stopped = true; if (process.platform === 'win32') exec(`taskkill /pid ${job.child.pid} /T /F`); else job.child.kill('SIGTERM'); } return json(res, { ok: true }); }
@@ -132,6 +134,7 @@ const server = http.createServer(async (req, res) => {
       if (['kokoro', 'elevenlabs'].includes(b.voiceEngine)) c.voiceEngine = b.voiceEngine;
       if (typeof b.elevenKey === 'string' && b.elevenKey.trim()) c.elevenKey = b.elevenKey.trim();
       if (['eleven_multilingual_v2', 'eleven_flash_v2_5'].includes(b.elevenModel)) c.elevenModel = b.elevenModel;
+      if (typeof b.customRules === 'string') c.customRules = b.customRules.trim().slice(0, 4000);
       if (['auto', 'github', 'pc'].includes(b.renderOn)) c.renderOn = b.renderOn;
       if (b.prefs && typeof b.prefs === 'object') { const p = b.prefs, d = PREF_DEFAULTS; c.prefs = {
         type: APP.kinds.some(k => k[0] === p.type) ? p.type : d.type, voice: 'ai', aspect: 'portrait',

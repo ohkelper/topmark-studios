@@ -24,14 +24,16 @@ async function relayChat(cfg, app, system, user, maxTokens, json) {
   throw new Error('The TopMark AI service kept failing (' + (lastErr?.message || 'unknown') + '). Try again later.');
 }
 // Busy/overloaded servers are common: retry patiently, and on Gemini also try lighter fallback models.
+const GEMINI_FALLBACK = ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
 async function chat(cfg, system, user, maxTokens = 8000, { json = false } = {}) {
   if (!cfg.apiKey && relayOf(cfg)) return relayChat(cfg, 'flatreels', system, user, maxTokens, json);
   if (!cfg.apiKey) throw new Error('No AI key. Add your key in Settings (or turn on TopMark AI). In config.json ("apiKey") or set GEMINI_API_KEY / ANTHROPIC_API_KEY / OPENAI_API_KEY.');
   if (!cfg.model) throw new Error('Set "model" in config.json to the model you want to use.');
-  const models = cfg.provider === 'gemini' ? [...new Set([cfg.model, ...(cfg.fallbackModels || ['gemini-flash-lite-latest', 'gemini-flash-latest'])])] : [cfg.model];
+  /* Google's newest models are often overloaded while slightly older ones answer at once; the lite model goes last (its long JSON breaks more often) */
+  const models = cfg.provider === 'gemini' ? [...new Set([cfg.model, ...(cfg.fallbackModels || GEMINI_FALLBACK)])] : [cfg.model];
   let lastErr = null;
-  for (let attempt = 1; attempt <= 8; attempt++) {
-    const model = models[(attempt - 1) % models.length];
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const model = models[(attempt - 1) % models.length]; if (!model) break;
     try {
       const signal = AbortSignal.timeout(240000);
       if (cfg.provider === 'gemini') {
@@ -54,7 +56,8 @@ async function chat(cfg, system, user, maxTokens = 8000, { json = false } = {}) 
       lastErr = e;
       if (e.status === 400 && /api key|API_KEY/i.test(e.message)) throw new Error('The API key was rejected: ' + e.message);
       if (e.status === 401 || e.status === 403) throw new Error('The API key was rejected: ' + e.message);
-      const wait = Math.min(120, 10 * 2 ** (attempt - 1));
+      if (e.status === 404 && models.length > 1) { models.splice(models.indexOf(model), 1); attempt--; continue; } /* model retired by Google: drop it */
+      const round = Math.ceil(attempt / models.length), wait = attempt % models.length ? 1 : Math.min(120, 10 * 2 ** (round - 1)); /* busy: try the next model at once, back off after a full round */
       log(`  AI request failed on ${model} (${e.name === 'TimeoutError' ? 'no answer in 4 minutes' : e.message.slice(0, 120)}); trying again in ${wait}s…`); await sleep(wait * 1000);
     }
   }
@@ -68,8 +71,29 @@ function parseLoose(text) {
   return JSON.parse(t);
 }
 
-export async function writeScreenplay(cfg, idea, type = 'story', avoid = []) {
+// the owner's own rules (Settings) are added to every request that writes or rewrites a script
+const sys = cfg => SYSTEM_PROMPT + (cfg.customRules ? `\n\nTHE OWNER'S OWN RULES (follow them; where they clash with the style rules above, these win):\n${cfg.customRules}` : '');
+const SCRIPT_MODE = `\n\nThis is the owner's OWN script, not an idea. Follow it exactly: use every VOICE / narration line word for word and in order as the narrator's lines (split long ones into several beats, never reword, add or drop sentences). Use the style notes and the VISUAL / ON SCREEN notes to choose sets, characters, actions, emotions and the big on-screen text, staged with what this engine can draw. One scene per scene of the script. Ignore any length rule.
+
+DRAWN SCENES. When a scene's VISUAL can't be shown with the sets and characters (a map, a landscape, nature, weather, a diagram, objects, any place not in the set list), give that scene "draw" instead of a set, and no cast, "do" or "say". Draw exactly what the VISUAL describes.
+"draw": {"sky": "day|dusk|dawn|night|black|paper|space|#hex", "base": "previous" (optional: start from the previous scene's picture, e.g. to keep the same map), "view": [{"beat": 0, "zoom": 1}, {"beat": 1, "zoom": 2.5, "place": "Aswan"}, {"beat": 3, "zoom": 1, "x": 0.5, "y": 0.5}] (camera zooms and pans, each move starting on that beat; zoom in on what each sentence talks about, then pull back; if you leave it out the camera zooms to each new item by itself), "items": [... drawn back to front]}
+Positions: "x", "y" are fractions of the frame (0..1, y goes down; a ground line is usually at y 0.6-0.8). With a map in the picture use real places instead: "place": "Cairo" together with "at": [lon, lat] (always give both for cities, mountains and passes); lines and areas use "lonlat": [[lon, lat], ...] with real coordinates, 8-30 points following the real course or shape.
+Any item can have: "show" (the beat it appears on, default 0), "hide" (the beat it goes), "anim": "pop|fade|grow|draw|slide" ("draw" = a line drawing itself), "s" (size, 1 = normal), "color": "#hex", "id".
+Kinds:
+- bands across the frame ("y" = top edge, "h" = height): ground, sea, field, mountains ("snow": true/false, "n" peaks), hills, dunes, city (skyline), forest ("tree": pine|round|palm, "n").
+- map: {"kind": "map", "countries": ["Egypt"], "colors": {"Egypt": "#f7e7b4"}, "labels": false}: real country outlines; neighbours are drawn faded; "focus": [...] picks what fills the frame (countries, or cities/places to zoom the map around them).
+- zone (a filled region of the map: "area": "north|south|east|west|center|northwest|northeast|southwest|southeast|all" fills that part of the highlighted country edge to edge, cut to its real border - use this for landform or climate regions; or lonlat with 10-30 points for an exact shape; "label"), river ("name": "Nile" draws the real river course from map data, so prefer a name over lonlat for real rivers; "label", "w" width), road / line / arrow (lonlat or points, "label", "dashed", "w"), shape (a polygon), pin ("place" + "label"), label ("text", "size"), banner (a big on-screen text card: "text", "y"), circle ("r", "label"), rect ("w", "h", "label").
+- things standing at x, y (y = where they touch the ground): tree ("type": pine|round|palm|bare), tent, house, hut, tower, building, rock, bush, cloud, sun, moon, campfire, boat, camel, sheep, goat, bird, birds ("n"), fish, flag, waterfall, drop (a water drop), person ("preset", "role", "pose": stand|wave|point|cheer|sit, "face": left|right, "emotion").
+- weather: snow, rain.
+- movement: "move": {"along": "<a river name like \"Nile\", or the id of a line>", "from": beat, "to": beat, "start": 0..1, "end": 0..1} (or "lonlat"/"points" for its own path), e.g. a drop that follows a river; "start"/"end" let it continue from where the last scene left it.
+Show each ON SCREEN text as a banner. Keep any colours the script fixes the same in every scene. A drawn scene still has its narrator beats with the VOICE lines, and "beat" numbers count this scene's beats from 0.`;
+export async function writeScreenplay(cfg, idea, type = 'story', avoid = [], { script = false } = {}) {
   const [lo, hi] = LENGTH.words;
+  if (script) { // the owner's script: one attempt per try, no length targets, keep every scene
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try { const raw = parseLoose(await chat(cfg, sys(cfg), userPrompt(idea, type) + SCRIPT_MODE, 32000, { json: true })); raw.ownScript = true; return sanitize(raw, idea, type); }
+      catch (e) { log('  script was not valid (' + e.message.slice(0, 100) + '), asking again'); } }
+    throw new Error('The AI could not turn your script into scenes after 4 tries. Try again in a while.'); }
   let note = avoid.length ? `
 Do NOT repeat these earlier videos: ${avoid.slice(-40).join('; ')}` : '';
   note += `
@@ -81,7 +105,7 @@ Length rule: the narration plus any "say" lines must total ${lo}-${hi} spoken wo
 
 ${JSON.stringify(best)}`
                      : userPrompt(idea, type) + note;
-    const text = await chat(cfg, SYSTEM_PROMPT, ask, 16000, { json: true });
+    const text = await chat(cfg, sys(cfg), ask, 16000, { json: true });
     try {
       const sp = sanitize(parseLoose(text), idea, type); const w = wordCount(sp);
       if (w >= lo - 40) return sp;
@@ -96,14 +120,14 @@ ${JSON.stringify(best)}`
 // The voiced video is too short or too long: ask for the same story at the right length.
 export async function extendScreenplay(cfg, sp, seconds, targetSeconds) {
   const need = Math.ceil((targetSeconds + 8 - seconds) * 2.7) + 10; // ~2.7 spoken words per second
-  const text = await chat(cfg, SYSTEM_PROMPT, `This narrated screenplay is only ${seconds.toFixed(0)} seconds long once voiced, but it should be about ${targetSeconds + 10} seconds. Keep the same story, characters, sets and every existing beat, but ADD about ${need} more spoken words: add new beats (and a scene if it helps) that deepen the story and build to a stronger ending. Return the full JSON object.
+  const text = await chat(cfg, sys(cfg), `This narrated screenplay is only ${seconds.toFixed(0)} seconds long once voiced, but it should be about ${targetSeconds + 10} seconds. Keep the same story, characters, sets and every existing beat, but ADD about ${need} more spoken words: add new beats (and a scene if it helps) that deepen the story and build to a stronger ending. Return the full JSON object.
 
 ${JSON.stringify(sp)}`, 16000, { json: true });
   const out = sanitize(parseLoose(text), sp.prompt, sp.type); if (wordCount(out) <= wordCount(sp)) throw new Error('the longer version was not longer'); return out;
 }
 export async function shortenScreenplay(cfg, sp, seconds, maxSeconds) {
   const cut = Math.ceil((seconds - maxSeconds + 12) * 2.7);
-  const text = await chat(cfg, SYSTEM_PROMPT, `This narrated screenplay is ${seconds.toFixed(0)} seconds long once voiced, but the maximum is ${maxSeconds} seconds. Keep the same story, characters and sets, but REMOVE about ${cut} spoken words: tighten sentences and drop the weakest beats, keeping the hook and the ending. Return the full JSON object.
+  const text = await chat(cfg, sys(cfg), `This narrated screenplay is ${seconds.toFixed(0)} seconds long once voiced, but the maximum is ${maxSeconds} seconds. Keep the same story, characters and sets, but REMOVE about ${cut} spoken words: tighten sentences and drop the weakest beats, keeping the hook and the ending. Return the full JSON object.
 
 ${JSON.stringify(sp)}`, 16000, { json: true });
   const out = sanitize(parseLoose(text), sp.prompt, sp.type); if (wordCount(out) >= wordCount(sp)) throw new Error('the shorter version was not shorter'); return out;
@@ -111,7 +135,7 @@ ${JSON.stringify(sp)}`, 16000, { json: true });
 
 // The renderer found collisions: ask the AI to restage the problem beats (different spots / gestures / shots).
 export async function reviseForClipping(cfg, sp, issues) {
-  const text = await chat(cfg, SYSTEM_PROMPT, `This screenplay renders with collisions (body parts or props passing through things):\n${issues.slice(0, 25).join('\n')}\n\nReturn the SAME story and dialogue as one JSON object, but restage the affected moments: use other spots, walk to {"near": id} instead of fixed spots, change or drop gestures near furniture, and avoid giving props to sitting characters.\n\n${JSON.stringify(sp)}`, 8000, { json: true });
+  const text = await chat(cfg, sys(cfg), `This screenplay renders with collisions (body parts or props passing through things):\n${issues.slice(0, 25).join('\n')}\n\nReturn the SAME story and dialogue as one JSON object, but restage the affected moments: use other spots, walk to {"near": id} instead of fixed spots, change or drop gestures near furniture, and avoid giving props to sitting characters.\n\n${JSON.stringify(sp)}`, 8000, { json: true });
   return sanitize(parseLoose(text), sp.prompt, sp.type);
 }
 

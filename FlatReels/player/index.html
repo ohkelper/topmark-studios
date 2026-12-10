@@ -13,6 +13,7 @@ const sp = await (await fetch(`/projects/${dir}/screenplay.json`)).json();
 const voice = await (await fetch(`/projects/${dir}/voice.json`)).json();
 await document.fonts.load('900 46px Montserrat').catch(() => {}); await document.fonts.load('800 46px Montserrat').catch(() => {});
 if (sp.aspect === 'landscape' && sp.format !== 'map') setFrame(1280, 720); // landscape cartoon
+if (sp.scenes.some(s => s.draw)) await (await import('/engine/drawn.js')).preloadDraw(sp); // country outlines for drawn maps
 const ui = createCanvasUI(); const film = sp.format === 'map' ? (await import('/engine/mapfilm.js')).compileMap(sp, voice) : compile(sp, voice, ui);
 const out = document.getElementById('out'), ctx = out.getContext('2d');
 const FW = film.W || W, FH = film.H || H; // map explainers are landscape (1280x720)

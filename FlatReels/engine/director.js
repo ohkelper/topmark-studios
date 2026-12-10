@@ -6,6 +6,7 @@ import { SETS, BOUNDS, VIEW } from './sets.js';
 import { makeCharacter } from './characters.js';
 import { getProp } from './props.js';
 import { drawVisual } from './visuals.js';
+import { drawScene, inherit } from './drawn.js';
 import { focusLines, impactWord, speedLines, titleBox, wipe, IMPACT, drawWords } from './fx.js';
 
 const SPEED = { walk: 2.4, run: 5.2, tiptoe: 1.3, sneak: 1.6 };
@@ -20,7 +21,7 @@ export function compile(sp, voice, ui) {
     const S = sp.scenes[si]; const st = { time: S.time || 'day', t: 0, doors: {}, lights: 'on' };
     const set = (SETS[S.set] || SETS.livingRoom)(st);
     const sc = { i: si, def: S, set, st, start: t, doorTrack: { door: [], fridge: [] }, effects: [], lightsTrack: [], cast: new Set() };
-    film.scenes.push(sc);
+    film.scenes.push(sc); if (S.draw) sc.drawn = inherit(S.draw, film.scenes[si - 1]?.drawn); // a drawn picture instead of a set
     // who speaks or acts here, and who enters (an actor who only talks is simply there from the start)
     const enters = new Set(), involved = new Set(Object.keys(S.start || {}));
     for (const B of S.beats || []) { if (B.line) involved.add(B.line.who); for (const A of B.do || []) { involved.add(A.who); if (A.action === 'enter') enters.add(A.who); if (A.to && typeof A.to === 'string' && film.actors[A.to]) involved.add(A.to); } }
@@ -296,6 +297,7 @@ function renderAt(film, ctx, t, ui) {
   const sc = sceneAt(film, t); const si = sc.i; const bA = beatAt(film, tA) || b; const set = sc.set; const st = sc.st;
   st.t = tA; st.lights = (last(sc.lightsTrack, tA)?.on === false) ? 'off' : 'on';
   for (const w of ['door', 'fridge']) { let v = 0; for (const o of sc.doorTrack[w]) { if (tA < o.t0) continue; const open = eout(seg(tA, o.t0, o.t0 + 0.3)), close = o.t1 < 1e8 ? eio(seg(tA, o.t1, o.t1 + 0.35)) : 0; v = Math.max(v, open * (1 - close)); } st.doors[w] = v; }
+  if (sc.drawn) { ctx.setTransform(1, 0, 0, 1, 0, 0); drawScene(ctx, sc.drawn, t - sc.start, tA - sc.start, sc.bt || (sc.bt = film.beats.filter(q => q.scene === si).map(q => q.start - sc.start)), sc.end - sc.start, sticker); } else {
   const cam = cameraAt(film, t);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   ctx.save(); const shx = cam.shake ? (hash(tA * 91) - 0.5) * cam.shake * 2 : 0, shy = cam.shake ? (hash(tA * 57) - 0.5) * cam.shake * 2 : 0;
@@ -317,7 +319,7 @@ function renderAt(film, ctx, t, ui) {
   ctx.restore();
   // light: night / sunset / lights off (multiply tint)
   const tint = st.lights === 'off' ? 'rgb(70,70,140)' : st.time === 'night' ? (set.indoor ? 'rgb(190,190,235)' : 'rgb(120,130,210)') : st.time === 'sunset' ? 'rgb(255,222,196)' : null;
-  if (tint) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  if (tint) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); ctx.restore(); } }
   // comic effects in screen space
   if (String(b.shot).startsWith('meme')) focusLines(ctx, tA, b.idx);
   for (const x of b.def.sfx || []) { const name = typeof x === 'string' ? x : x.name; const at = b.start + (typeof x === 'object' && x.at || 0); if (IMPACT[name] && tA >= at && tA < at + 0.9) impactWord(ctx, IMPACT[name], tA - at, b.idx * 7 + hs(name)); }

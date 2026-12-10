@@ -79,7 +79,7 @@ async function build(cfg, dir, { revise = true } = {}) {
   // beats, too long -> it trims), and the changed lines get voiced again. Your own recording is used as it is.
   const MIN = Math.max(cfg.minSeconds || 60, LENGTH.minSeconds), MAX = LENGTH.maxSeconds, AIM = Math.max(MIN, cfg.targetSeconds || 110);
   // a hand-written map explainer (format "map") is a long lesson: the owner allows up to 10 minutes and its script is never rewritten by the AI
-  const MAPV = JSON.parse(fs.readFileSync(`${dir}/screenplay.json`, 'utf8')).format === 'map';
+  const sp0 = JSON.parse(fs.readFileSync(`${dir}/screenplay.json`, 'utf8')); const MAPV = sp0.format === 'map' || !!sp0.ownScript; // the owner's own script is never rewritten either
   if (MAPV && (proj.total < MIN || proj.total > 600)) { await proj.close(); throw new Error(`this map video is ${proj.total.toFixed(0)}s; it must be between ${MIN}s and 600s`); }
   if (MAPV) { /* length checked above */ }
   else if (hasVoiceover(dir)) { if (proj.total < MIN || proj.total > MAX + 2) { await proj.close(); throw new Error(`your recording makes a ${proj.total.toFixed(0)}s video, but it must be between ${MIN}s and ${MAX}s. Record it again (or edit screenplay.json and script.txt).`); } }
@@ -99,7 +99,7 @@ async function build(cfg, dir, { revise = true } = {}) {
     log('  asking the AI to restage those moments…'); const sp = JSON.parse(fs.readFileSync(`${dir}/screenplay.json`, 'utf8'));
     let sp2; try { sp2 = await reviseForClipping(cfg, sp, issues); } catch (e) { log('  revision failed: ' + e.message); break; }
     if (sp.aspect) sp2.aspect = sp.aspect; fs.writeFileSync(`${dir}/screenplay.json`, JSON.stringify(sp2, null, 2)); await proj.close();
-    if (!sameDialogue(sp, sp2)) { if (hasVoiceover(dir)) { log('  (the AI wanted to change the words, but your recording is kept: rendering as it is)'); fs.writeFileSync(`${dir}/screenplay.json`, JSON.stringify(sp, null, 2)); proj = await openProject(cfg, dir, quality); break; } log('  narration changed, re-recording voices…'); await recordVoices(cfg, dir); }
+    if (!sameDialogue(sp, sp2)) { if (hasVoiceover(dir) || sp.ownScript) { log('  (the AI wanted to change the words, but your recording is kept: rendering as it is)'); fs.writeFileSync(`${dir}/screenplay.json`, JSON.stringify(sp, null, 2)); proj = await openProject(cfg, dir, quality); break; } log('  narration changed, re-recording voices…'); await recordVoices(cfg, dir); }
     proj = await openProject(cfg, dir, quality);
   }
   await contactSheet(proj, `${dir}/preview.jpg`);
@@ -126,7 +126,7 @@ async function finish(cfg, dir, out) {
 }
 
 async function make(cfg, idea, t) {
-  log(`writing a ${t} script: ${idea}`); const sp = await writeScreenplay(cfg, idea, t, history().map(x => x.title + ' — ' + x.idea));
+  log(`writing a ${t} script: ${idea.replace(/\s+/g, ' ').slice(0, 80)}`); const sp = await writeScreenplay(cfg, idea, t, history().map(x => x.title + ' — ' + x.idea), { script: flags.has('--script') });
   if (flags.has('--landscape')) sp.aspect = 'landscape';
   const dir = newProject(sp); log('  project: ' + dir); const out = await build(cfg, dir); await finish(cfg, dir, out); return out;
 }

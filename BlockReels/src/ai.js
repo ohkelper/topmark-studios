@@ -3,6 +3,8 @@ import { SYSTEM_PROMPT, userPrompt, sanitize, wordCount } from '../shared/screen
 import { log } from './config.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// the owner's own rules (Settings) are added to every request that writes or rewrites a script
+const sys = cfg => SYSTEM_PROMPT + (cfg.customRules ? `\n\nTHE OWNER'S OWN RULES (follow them; where they clash with the style rules above, these win):\n${cfg.customRules}` : '');
 // No key of your own? Scripts are written through the TopMark AI relay (relayUrl in config.json): a small server run by
 // TopMark Studios that holds the studio's key and gives every PC a daily allowance. Only the prompts are sent, never files.
 import os from 'node:os';
@@ -24,14 +26,16 @@ async function relayChat(cfg, app, system, user, maxTokens, json) {
   throw new Error('The TopMark AI service kept failing (' + (lastErr?.message || 'unknown') + '). Try again later.');
 }
 // Busy/overloaded servers are common: retry patiently, and on Gemini also try lighter fallback models.
+const GEMINI_FALLBACK = ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
 async function chat(cfg, system, user, maxTokens = 8000, { json = false } = {}) {
   if (!cfg.apiKey && relayOf(cfg)) return relayChat(cfg, 'blockreels', system, user, maxTokens, json);
   if (!cfg.apiKey) throw new Error('No AI key. Add your key in Settings (or turn on TopMark AI). In config.json ("apiKey") or set GEMINI_API_KEY / ANTHROPIC_API_KEY / OPENAI_API_KEY.');
   if (!cfg.model) throw new Error('Set "model" in config.json to the model you want to use.');
-  const models = cfg.provider === 'gemini' ? [...new Set([cfg.model, ...(cfg.fallbackModels || ['gemini-flash-lite-latest', 'gemini-flash-latest'])])] : [cfg.model];
+  /* Google's newest models are often overloaded while slightly older ones answer at once; the lite model goes last (its long JSON breaks more often) */
+  const models = cfg.provider === 'gemini' ? [...new Set([cfg.model, ...(cfg.fallbackModels || GEMINI_FALLBACK)])] : [cfg.model];
   let lastErr = null;
-  for (let attempt = 1; attempt <= 8; attempt++) {
-    const model = models[(attempt - 1) % models.length];
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const model = models[(attempt - 1) % models.length]; if (!model) break;
     try {
       const signal = AbortSignal.timeout(240000);
       if (cfg.provider === 'gemini') {
@@ -54,7 +58,8 @@ async function chat(cfg, system, user, maxTokens = 8000, { json = false } = {}) 
       lastErr = e;
       if (e.status === 400 && /api key|API_KEY/i.test(e.message)) throw new Error('The API key was rejected: ' + e.message);
       if (e.status === 401 || e.status === 403) throw new Error('The API key was rejected: ' + e.message);
-      const wait = Math.min(120, 10 * 2 ** (attempt - 1));
+      if (e.status === 404 && models.length > 1) { models.splice(models.indexOf(model), 1); attempt--; continue; } /* model retired by Google: drop it */
+      const round = Math.ceil(attempt / models.length), wait = attempt % models.length ? 1 : Math.min(120, 10 * 2 ** (round - 1)); /* busy: try the next model at once, back off after a full round */
       log(`  AI request failed on ${model} (${e.name === 'TimeoutError' ? 'no answer in 4 minutes' : e.message.slice(0, 120)}); trying again in ${wait}s…`); await sleep(wait * 1000);
     }
   }
@@ -76,7 +81,7 @@ export async function writeScreenplay(cfg, idea, type = 'funny', avoid = []) {
     // a short draft is not thrown away: send it back and ask for a longer version of the same story
     const ask = best ? `Here is a screenplay that is too short: only ${bestW} spoken words. Keep the same story, characters and sets, but make it longer: add 1-2 more scenes or beats and extend the lines so the spoken words total 170-220. Return the full JSON object.\n\n${JSON.stringify(best)}`
                      : userPrompt(idea, type) + note;
-    const text = await chat(cfg, SYSTEM_PROMPT, ask, 12000, { json: true });
+    const text = await chat(cfg, sys(cfg), ask, 12000, { json: true });
     try {
       const sp = sanitize(parseLoose(text), idea, type); const w = wordCount(sp);
       if (w >= 140) return sp;
@@ -90,7 +95,7 @@ export async function writeScreenplay(cfg, idea, type = 'funny', avoid = []) {
 
 // The renderer found collisions: ask the AI to restage the problem beats (different spots / gestures / shots).
 export async function reviseForClipping(cfg, sp, issues) {
-  const text = await chat(cfg, SYSTEM_PROMPT, `This screenplay renders with collisions (body parts or props passing through things):\n${issues.slice(0, 25).join('\n')}\n\nReturn the SAME story and dialogue as one JSON object, but restage the affected moments: use other spots, walk to {"near": id} instead of fixed spots, change or drop gestures near furniture, and avoid giving props to sitting characters.\n\n${JSON.stringify(sp)}`, 8000, { json: true });
+  const text = await chat(cfg, sys(cfg), `This screenplay renders with collisions (body parts or props passing through things):\n${issues.slice(0, 25).join('\n')}\n\nReturn the SAME story and dialogue as one JSON object, but restage the affected moments: use other spots, walk to {"near": id} instead of fixed spots, change or drop gestures near furniture, and avoid giving props to sitting characters.\n\n${JSON.stringify(sp)}`, 8000, { json: true });
   return sanitize(parseLoose(text), sp.prompt, sp.type);
 }
 

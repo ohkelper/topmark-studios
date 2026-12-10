@@ -20,6 +20,7 @@ const DEFAULTS = {
   minSeconds: 60,
   voiceEngine: 'kokoro',            // 'kokoro' (free, on your PC) | 'elevenlabs' (your ElevenLabs key) | 'pocket' (old)
   elevenKey: '',                    // or set ELEVENLABS_API_KEY
+  minimaxKey: '',                   // or set MINIMAX_API_KEY
   elevenModel: 'eleven_multilingual_v2', // 'eleven_flash_v2_5' uses half the credits
   elevenVoices: {},                 // optional: { "kid": "<voice id>", ... } to pick your own voices
 };
@@ -29,6 +30,7 @@ export function loadConfig() {
   if (fs.existsSync(f)) { try { c = { ...c, ...JSON.parse(fs.readFileSync(f, 'utf8')) }; } catch (e) { throw new Error('config.json is not valid JSON: ' + e.message); } }
   if (process.env.BLOCKREELS_PROVIDER) c.provider = process.env.BLOCKREELS_PROVIDER;
   if (!c.apiKey) c.apiKey = ({ openai: process.env.OPENAI_API_KEY, gemini: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY, anthropic: process.env.ANTHROPIC_API_KEY })[c.provider] || '';
+  if (!c.minimaxKey) c.minimaxKey = process.env.MINIMAX_API_KEY || '';
   if (!c.elevenKey) c.elevenKey = process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_API_KEY || '';
   if (!c.model) c.model = ({ anthropic: 'claude-sonnet-5-5', gemini: 'gemini-flash-latest' })[c.provider] || '';
   return c;

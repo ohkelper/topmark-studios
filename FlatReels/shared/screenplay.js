@@ -160,12 +160,43 @@ export function dedupeSay(beats) {
   return beats.filter(b => b.line || b.do || b.visual); }
 const hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const endc = e => { const a = String(e && e.a || '').trim(); return !a || /^follow\b/i.test(a) ? { a: 'The end', b: 'TopMark Studios' } : { a: a.slice(0, 22), b: String(e.b || 'TopMark Studios').slice(0, 30) }; };
+// drawn scenes (engine/drawn.js): the AI's picture description, checked part by part
+export const DRAW_KINDS = ['map', 'zone', 'pin', 'label', 'banner', 'river', 'road', 'line', 'arrow', 'shape', 'circle', 'rect', 'ground', 'sea', 'mountains', 'hills', 'dunes', 'field', 'city', 'forest',
+  'tree', 'tent', 'house', 'hut', 'tower', 'building', 'rock', 'bush', 'cloud', 'sun', 'moon', 'campfire', 'boat', 'camel', 'sheep', 'goat', 'bird', 'birds', 'fish', 'flag', 'drop', 'person', 'waterfall', 'snow', 'rain'];
+const DNUM = { x: [-2, 3], y: [-2, 3], s: [0.1, 8], h: [0, 3], w: [0, 6], r: [0, 2], n: [1, 30], seed: [0, 999], opacity: [0, 1], size: [0.3, 4], fit: [0.2, 1.5], speed: [-5, 5], dur: [0.1, 20], show: [0, 60], hide: [0, 60] };
+const DSTR = { name: 40, id: 24, text: 80, label: 50, place: 40, pose: 10, face: 6, type: 8, tree: 8, anim: 6, emotion: 12 };
+const DCOL = ['color', 'roof', 'land', 'sea', 'textColor'], DBOOL = ['snow', 'dashed', 'labels', 'neighbours', 'walk'];
+const fin = v => typeof v === 'number' && isFinite(v);
+const dxy = a => Array.isArray(a) ? a.slice(0, 600).filter(p => Array.isArray(p) && p.length >= 2 && fin(p[0]) && fin(p[1])).map(p => [Math.max(-400, Math.min(400, p[0])), Math.max(-400, Math.min(400, p[1]))]) : undefined;
+const dnames = a => Array.isArray(a) ? a.filter(n => typeof n === 'string').slice(0, 40).map(n => n.slice(0, 40)) : undefined;
+function cleanMove(m) { if (!m || typeof m !== 'object') return null; const o = {}; if (typeof m.along === 'string') o.along = m.along.slice(0, 24); for (const k of ['from', 'to']) if (fin(m[k])) o[k] = Math.max(0, Math.min(60, m[k] | 0));
+  for (const k of ['start', 'end']) if (fin(m[k])) o[k] = Math.max(0, Math.min(1, m[k])); for (const k of ['points', 'lonlat']) if (Array.isArray(m[k])) o[k] = dxy(m[k]); return o.along || o.points || o.lonlat ? o : null; }
+export function cleanDraw(d) {
+  const out = { items: [] }; if (typeof d.sky === 'string') out.sky = d.sky.slice(0, 10); if (d.base === 'previous') out.base = 'previous';
+  if (Array.isArray(d.view)) out.view = d.view.slice(0, 20).filter(v => v && typeof v === 'object').map(v => { const o = { beat: fin(v.beat) ? Math.max(0, Math.min(60, v.beat | 0)) : 0 };
+    for (const k of ['x', 'y']) if (fin(v[k])) o[k] = Math.max(-1, Math.min(2, v[k])); if (fin(v.zoom)) o.zoom = Math.max(0.3, Math.min(12, v.zoom)); if (fin(v.dur)) o.dur = Math.max(0.2, Math.min(10, v.dur)); if (typeof v.place === 'string') o.place = v.place.slice(0, 40); return o; });
+  for (const it of (Array.isArray(d.items) ? d.items : []).slice(0, 80)) { if (!it || !DRAW_KINDS.includes(it.kind)) continue; const o = { kind: it.kind };
+    for (const [k, [a, b]] of Object.entries(DNUM)) if (fin(it[k])) o[k] = Math.max(a, Math.min(b, it[k]));
+    for (const [k, n] of Object.entries(DSTR)) if (typeof it[k] === 'string') o[k] = it[k].replace(/\s+/g, ' ').trim().slice(0, n);
+    for (const k of DCOL) if (hex(it[k])) o[k] = it[k]; for (const k of DBOOL) if (typeof it[k] === 'boolean') o[k] = it[k];
+    for (const k of ['points', 'lonlat']) if (Array.isArray(it[k])) o[k] = dxy(it[k]);
+    for (const k of ['countries', 'focus', 'places']) if (Array.isArray(it[k])) o[k] = dnames(it[k]);
+    if (!o.countries && typeof it.country === 'string') o.countries = [it.country.slice(0, 40)];
+    if (typeof it.area === 'string') o.area = it.area.slice(0, 12); else if (Array.isArray(it.area) && it.area.length === 4 && it.area.every(fin)) o.area = it.area.map(v => Math.max(0, Math.min(1, v))); else if (Array.isArray(it.area)) o.area = it.area.filter(a => typeof a === 'string').slice(0, 4).map(a => a.slice(0, 12));
+    if (Array.isArray(it.at) && fin(it.at[0]) && fin(it.at[1])) o.at = [it.at[0], it.at[1]];
+    if (Array.isArray(it.box) && it.box.length === 4 && it.box.every(fin)) o.box = it.box.slice();
+    if (it.colors && typeof it.colors === 'object') { o.colors = {}; for (const [k, v] of Object.entries(it.colors).slice(0, 40)) if (hex(v)) o.colors[k.slice(0, 40)] = v; }
+    if (it.kind === 'person') { o.preset = pick(it.preset, WORLD.presets, 'man'); if (WORLD.roles.includes(it.role)) o.role = it.role; if (WORLD.emotions.includes(it.emotion)) o.emotion = it.emotion; else delete o.emotion; }
+    const mv = [].concat(it.move || []).map(cleanMove).filter(Boolean).slice(0, 6); if (mv.length) o.move = mv;
+    out.items.push(o); }
+  return out;
+}
 export function sanitize(raw, idea = '', type = 'story') {
   let sp = raw; if (typeof sp === 'string') { const m = sp.match(/\{[\s\S]*\}/); sp = JSON.parse(m ? m[0] : sp); }
   if (!sp || typeof sp !== 'object') throw new Error('No screenplay in the reply');
   const ty = ['fact', 'informative'].includes(sp.type) ? 'fact' : ['fact', 'informative'].includes(type) ? 'fact' : 'story';
   const out = { title: String(sp.title || idea).slice(0, 90), prompt: idea, type: ty, narrator: pick(sp.narrator, WORLD.narrators, 'narrator'), cast: {}, scenes: [],
-    ...(sp.aspect === 'landscape' ? { aspect: 'landscape' } : {}),
+    ...(sp.aspect === 'landscape' ? { aspect: 'landscape' } : {}), ...(sp.ownScript ? { ownScript: true } : {}),
     end_card: endc(sp.end_card) };
   for (const [id, c] of Object.entries(sp.cast || {}).slice(0, 5)) { let key = id.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16) || 'char'; if (key === 'narrator') key = 'narr8r';
     out.cast[key] = { preset: pick(c?.preset, WORLD.presets, 'man') }; if (c?.role && c.role !== 'none' && WORLD.roles.includes(c.role)) out.cast[key].role = c.role;
@@ -176,17 +207,17 @@ export function sanitize(raw, idea = '', type = 'story') {
       if (hex(c.outfit.hijab)) o.hijab = c.outfit.hijab; else if (c.outfit.hijab === false) o.hijab = null;
       if (Object.keys(o).length) out.cast[key].outfit = o; } }
   const ids = Object.keys(out.cast); const idOf = w => { const k = String(w || '').toLowerCase().replace(/[^a-z0-9_]/g, ''); if (k === 'narrator') return null; return ids.includes(k) ? k : null; };
-  if (!ids.length) throw new Error('The screenplay has no cast');
   const clean = t => String(t || '').replace(/<(?!\/?y>)[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-  for (const S of (sp.scenes || []).slice(0, 9)) {
+  for (const S of (sp.scenes || []).slice(0, sp.ownScript ? 30 : 9)) { /* the owner's own script keeps every scene */
     const sceneText = (S.beats || []).map(B => (typeof B?.narration === 'string' ? B.narration : B?.narration?.text || B?.line?.text || '')).join(' ');
     const set = placeOf(setOf(S.set) || 'livingRoom', sceneText); const W = WORLD.sets[set]; const allSpots = [...W.sit, ...(W.lie || []), ...W.stand];
     const sc = { set, time: pick(S.time, ['day', 'night', 'sunset'], 'day'), music: pick(S.music, WORLD.music, ty === 'fact' ? 'space' : 'chill'), start: {}, props: {}, beats: [] };
+    if (S.draw && typeof S.draw === 'object') { const d = cleanDraw(S.draw); if (d.items.length || d.base) sc.draw = d; } const drawn = !!sc.draw; /* a drawn picture: no acting cast */
     if (S.title_card) sc.title_card = String(S.title_card).slice(0, 40);
     const used = new Set(); const free = () => W.stand.find(s => !used.has(s) && s !== 'door') || 'center';
-    for (const [w, spot] of Object.entries(S.start || {})) { const id = idOf(w); if (!id) continue; let s2 = spot === 'offstage' ? 'offstage' : allSpots.includes(spot) && !used.has(spot) ? spot : null;
+    for (const [w, spot] of Object.entries(drawn ? {} : S.start || {})) { const id = idOf(w); if (!id) continue; let s2 = spot === 'offstage' ? 'offstage' : allSpots.includes(spot) && !used.has(spot) ? spot : null;
       if (!s2) s2 = W.stand.find(s => !used.has(s) && s !== 'door') || 'offstage'; if (s2 !== 'offstage') used.add(s2); sc.start[id] = s2; }
-    for (const [p, where] of Object.entries(S.props || {})) { if (!WORLD.props.includes(p)) continue; const h = idOf(where); if (h) { sc.props[p] = h; if (!sc.start[h]) sc.start[h] = 'offstage'; } else if (W.surface.includes(where)) sc.props[p] = where; }
+    for (const [p, where] of Object.entries(drawn ? {} : S.props || {})) { if (!WORLD.props.includes(p)) continue; const h = idOf(where); if (h) { sc.props[p] = h; if (!sc.start[h]) sc.start[h] = 'offstage'; } else if (W.surface.includes(where)) sc.props[p] = where; }
     for (const B of (S.beats || []).slice(0, 60)) {
       const b = {};
       const narr = typeof B.narration === 'string' ? B.narration : B.narration?.text; const oldLine = B.line && B.line.text ? B.line : null;
@@ -195,7 +226,7 @@ export function sanitize(raw, idea = '', type = 'story') {
       else if (oldLine) { const who = idOf(oldLine.who) || ids[0]; if (!sc.start[who]) sc.start[who] = free(); const text = clean(oldLine.text).replace(/<\/?y>/g, '').slice(0, 240);
         b.line = { who, text, caption: clean(oldLine.caption || text).slice(0, 260), emotion: pick(oldLine.emotion, WORLD.emotions, 'neutral') }; }
       const acts = [];
-      for (const A of (Array.isArray(B.do) ? B.do : []).slice(0, 5)) { const who = idOf(A?.who); const act = A?.action; if (!who || !WORLD.actions.includes(act)) continue; if (!sc.start[who]) sc.start[who] = act === 'enter' ? 'offstage' : free();
+      for (const A of (!drawn && Array.isArray(B.do) ? B.do : []).slice(0, 5)) { const who = idOf(A?.who); const act = A?.action; if (!who || !WORLD.actions.includes(act)) continue; if (!sc.start[who]) sc.start[who] = act === 'enter' ? 'offstage' : free();
         const a = { who, action: act }; if (typeof A.delay === 'number') a.delay = Math.max(0, Math.min(6, A.delay));
         const spotOrNear = v => (typeof v === 'string' && allSpots.includes(v)) ? v : (v && typeof v === 'object' && idOf(v.near)) ? { near: idOf(v.near), ...(typeof v.dist === 'number' ? { dist: v.dist } : {}) } : null;
         if (act === 'enter') { a.from = 'door'; a.to = spotOrNear(A.to) || 'center'; if (A.style) a.style = pick(A.style, ['walk', 'run', 'tiptoe', 'sneak'], 'walk'); }
@@ -218,7 +249,7 @@ export function sanitize(raw, idea = '', type = 'story') {
       if (B.visual && WORLD.visuals.includes(B.visual.type)) b.visual = JSON.parse(JSON.stringify(B.visual));
       if (b.line || b.do || b.visual) sc.beats.push(b);
       // a character's rare spoken line becomes its own short beat right after, framed on them
-      const say = B.say; const sw = say && idOf(say.who);
+      const say = drawn ? null : B.say; const sw = say && idOf(say.who);
       if (sw && clean(say.text)) { if (!sc.start[sw]) sc.start[sw] = free(); const t2 = clean(say.text).replace(/<\/?y>/g, '').slice(0, 160);
         sc.beats.push({ line: { who: sw, text: t2, caption: t2, emotion: pick(say.emotion, WORLD.emotions, 'neutral') }, shot: `close:${sw}` }); }
     }
@@ -226,6 +257,7 @@ export function sanitize(raw, idea = '', type = 'story') {
     if (sc.beats.length) out.scenes.push(sc);
   }
   if (!out.scenes.length) throw new Error('The screenplay has no scenes');
+  if (!ids.length && out.scenes.some(s => !s.draw)) throw new Error('The screenplay has no cast');
   return out;
 }
 export function lineCount(sp) { return sp.scenes.reduce((n, s) => n + s.beats.filter(b => b.line).length, 0); }
