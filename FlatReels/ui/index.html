@@ -6,12 +6,12 @@
 <title>FlatReels · TopMark Studios</title>
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* One page for both TopMark Studios apps (FlatReels and BlockReels); the server says which app it is.
-   Look: the TopMark Studios house style (same as the portfolio): calm dark editorial surfaces, a serif display face,
+   Look: the TopMark Studios house style (same as the portfolio): calm dark editorial surfaces, one plain sans font (no serif, no italics),
    fine lines and one fixed accent per app (FlatReels orange, BlockReels blue). The accent is not user-changeable. */
-:root { --font:Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; --serif:'Instrument Serif', Georgia, 'Times New Roman', serif; --fs:15px;
+:root { --font:Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; --fs:15px;
   --r:16px; --r-sm:11px; --pill:999px; --good:#3ecf8e; --bad:#ff6b6b; --warn:#f5b453; }
 [data-app="flatreels"] { --accent:#ff5a2e; --accent-2:#ff8a3d; }
 [data-app="blockreels"] { --accent:#2e7dff; --accent-2:#5ea0ff; }
@@ -29,7 +29,6 @@ body { margin:0; background:var(--bg); color:var(--text); font:var(--fs)/1.6 var
 a { color:inherit; }
 button, input, select, textarea { font:inherit; color:inherit; }
 h1, h2, h3, h4 { margin:0; font-weight:400; }
-.serif { font-family:var(--serif); font-weight:400; letter-spacing:-.01em; }
 .label { font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); font-weight:500; }
 .wrap { max-width:1240px; margin:0 auto; padding:0 32px; }
 .grow { flex:1; }
@@ -71,15 +70,15 @@ nav.links a .n { font-size:11px; background:var(--accent); color:var(--on-accent
 .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:28px; }
 /* hero / composer */
 .hero { padding:56px 0 8px; display:flex; align-items:flex-end; gap:30px; flex-wrap:wrap; }
-.hero h1 { font-family:var(--serif); font-size:clamp(52px, 6.4vw, 86px); line-height:.92; letter-spacing:-.02em; }
-.hero h1 i { color:var(--accent); }
+.hero h1 { font-family:var(--font); font-size:clamp(52px, 6.4vw, 86px); line-height:.92; letter-spacing:-.02em; }
+.hero 
 .hero p { color:var(--dim); max-width:430px; margin:0 0 10px auto; font-size:15.5px; }
 .desk { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:22px; margin-top:30px; align-items:start; }
 .composer { padding:0; overflow:hidden; }
 .composer .field { position:relative; padding:26px 28px 6px; }
 textarea, input, select { width:100%; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-sm); padding:12px 14px; outline:none; transition:border-color .2s, box-shadow .2s; }
 textarea:focus, input:focus, select:focus { border-color:color-mix(in srgb, var(--accent) 70%, transparent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
-.composer textarea { background:transparent; border:0; padding:0; min-height:112px; resize:none; font-family:var(--serif); font-size:28px; line-height:1.25; box-shadow:none; }
+.composer textarea { background:transparent; border:0; padding:0; min-height:112px; resize:none; font-family:var(--font); font-size:28px; line-height:1.25; box-shadow:none; }
 .composer textarea::placeholder { color:var(--faint); }
 .composer .meta-line { display:flex; justify-content:space-between; gap:10px; color:var(--faint); font-size:12.5px; padding:6px 0 0; }
 .composer.script textarea { font:14.5px/1.7 'Cascadia Mono', Consolas, monospace; min-height:340px; resize:vertical; }
@@ -98,9 +97,9 @@ textarea:focus, input:focus, select:focus { border-color:color-mix(in srgb, var(
 /* latest */
 .latest .label { display:block; margin-bottom:14px; }
 .latest video { width:100%; display:block; background:#000; border-radius:var(--r-sm); border:1px solid var(--line); max-height:500px; }
-.latest .t { font-family:var(--serif); font-size:22px; line-height:1.2; margin:14px 0 2px; }
+.latest .t { font-family:var(--font); font-size:22px; line-height:1.2; margin:14px 0 2px; }
 .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; margin-top:18px; background:var(--line); border:1px solid var(--line); border-radius:var(--r-sm); overflow:hidden; }
-.stats div { background:var(--surface); padding:12px 14px; } .stats b { display:block; font-family:var(--serif); font-weight:400; font-size:28px; line-height:1.1; } .stats span { font-size:12px; color:var(--faint); }
+.stats div { background:var(--surface); padding:12px 14px; } .stats b { display:block; font-family:var(--font); font-weight:700; font-size:28px; line-height:1.1; } .stats span { font-size:12px; color:var(--faint); }
 .empty { border:1px dashed var(--line-2); border-radius:var(--r-sm); padding:44px 20px; text-align:center; color:var(--faint); }
 /* banners */
 .banner { display:flex; gap:14px; align-items:center; padding:14px 18px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); margin-top:18px; }
@@ -108,10 +107,10 @@ textarea:focus, input:focus, select:focus { border-color:color-mix(in srgb, var(
 .banner.bad::before { background:var(--bad); box-shadow:0 0 0 4px color-mix(in srgb, var(--bad) 18%, transparent); }
 /* sections */
 section.sec { margin-top:64px; }
-.sec-head { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:20px; } .sec-head h2 { font-family:var(--serif); font-size:44px; line-height:1; } .sec-head .hint { flex:1; }
+.sec-head { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; margin-bottom:20px; } .sec-head h2 { font-family:var(--font); font-size:44px; line-height:1; } .sec-head .hint { flex:1; }
 /* progress */
 .prog-top { display:flex; gap:12px; align-items:center; }
-.prog-top h3 { flex:1; font-family:var(--serif); font-size:24px; line-height:1.2; overflow-wrap:anywhere; }
+.prog-top h3 { flex:1; font-family:var(--font); font-size:24px; line-height:1.2; overflow-wrap:anywhere; }
 #ideaText { background:var(--surface-2); color:var(--text); font:15px/1.7 var(--font); white-space:pre-wrap; max-height:420px; }
 #progressSec.min .steps, #progressSec.min details, #progressSec.min .prog-actions { display:none; } #progressSec.min .card { padding:18px 24px; } #progressSec.min .statusline { margin-top:10px; }
 .elapsed { font-variant-numeric:tabular-nums; color:var(--dim); font-size:13.5px; }
@@ -130,7 +129,7 @@ section.sec { margin-top:64px; }
 details { margin-top:12px; } summary { cursor:pointer; color:var(--faint); font-size:13px; }
 pre { background:#0a0908; color:#d8d0c2; border:1px solid var(--line); border-radius:var(--r-sm); padding:14px; max-height:280px; overflow:auto; font:12px/1.55 'Cascadia Mono', Consolas, monospace; white-space:pre-wrap; margin:10px 0 0; }
 .script + .script { margin-top:18px; padding-top:18px; border-top:1px solid var(--line); }
-.script b.t { font-family:var(--serif); font-weight:400; font-size:22px; }
+.script b.t { font-family:var(--font); font-weight:700; font-size:22px; }
 .script pre { background:var(--surface-2); color:var(--text); font:15px/1.65 var(--font); }
 /* library */
 .tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:22px; }
@@ -142,7 +141,7 @@ pre { background:#0a0908; color:#d8d0c2; border:1px solid var(--line); border-ra
 .vid video { width:100%; aspect-ratio:9/16; background:#000; display:block; object-fit:contain; }
 .vid.land { grid-column:span 2; } .vid.land video { aspect-ratio:16/9; }
 .vid .meta { padding:14px 16px 16px; display:grid; gap:10px; }
-.vid .t { font-family:var(--serif); font-size:20px; line-height:1.2; }
+.vid .t { font-family:var(--font); font-size:20px; line-height:1.2; }
 .tag { display:inline-block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:2px 9px; border:1px solid var(--line-2); border-radius:var(--pill); margin-right:6px; color:var(--dim); }
 .tag.k2 { border-color:color-mix(in srgb, var(--accent) 55%, transparent); color:var(--accent); }
 .vid .btns { display:flex; gap:6px; flex-wrap:wrap; }
@@ -162,13 +161,13 @@ dialog::backdrop { background:rgba(8,7,6,.78); }
 dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { from { opacity:0; transform:translateY(10px) scale(.98); } }
 .set { display:grid; grid-template-columns:210px 1fr; min-height:560px; }
 .set-nav { border-right:1px solid var(--line); padding:24px 14px; display:flex; flex-direction:column; gap:2px; background:var(--surface-2); border-radius:22px 0 0 22px; }
-.set-nav h3 { font-family:var(--serif); font-size:28px; margin:0 10px 16px; }
+.set-nav h3 { font-family:var(--font); font-size:28px; margin:0 10px 16px; }
 .set-nav button { text-align:left; border:0; background:transparent; padding:9px 12px; border-radius:var(--r-sm); cursor:pointer; color:var(--dim); font-size:14px; }
 .set-nav button:hover { color:var(--text); } .set-nav button.on { background:var(--raise); color:var(--text); }
 .set-nav .sp { flex:1; }
 .set-body { padding:28px 32px 22px; display:flex; flex-direction:column; max-height:min(720px,88vh); }
 .pane { display:none; overflow:auto; flex:1; padding:2px 6px 2px 2px; } .pane.on { display:block; }
-.pane h4 { font-family:var(--serif); font-size:30px; line-height:1.1; margin:0 0 6px; }
+.pane h4 { font-family:var(--font); font-size:30px; line-height:1.1; margin:0 0 6px; }
 .pane label.f { display:block; font-weight:500; font-size:13px; color:var(--dim); margin:18px 0 7px; }
 .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
 .row { display:flex; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line); } .row:last-child { border-bottom:0; } .row div { flex:1; } .row b { display:block; font-weight:500; } .row small { color:var(--dim); }
@@ -177,7 +176,7 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
 .toggle:checked { background:var(--accent); border-color:transparent; } .toggle:checked::after { left:21px; background:#fff; }
 .choice { display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:var(--r-sm); padding:14px 16px; cursor:pointer; margin-top:10px; transition:border-color .2s, background .2s; }
 .choice.on { border-color:color-mix(in srgb, var(--accent) 60%, transparent); background:color-mix(in srgb, var(--accent) 6%, transparent); } .choice input { width:auto; margin-top:4px; accent-color:var(--accent); } .choice b { display:block; font-weight:500; } .choice small { color:var(--dim); }
-.profile { display:flex; gap:16px; align-items:center; padding:16px; border:1px solid var(--line); border-radius:var(--r-sm); margin:16px 0 2px; background:var(--surface-2); } .profile b { display:block; font-family:var(--serif); font-weight:400; font-size:24px; }
+.profile { display:flex; gap:16px; align-items:center; padding:16px; border:1px solid var(--line); border-radius:var(--r-sm); margin:16px 0 2px; background:var(--surface-2); } .profile b { display:block; font-family:var(--font); font-weight:700; font-size:24px; }
 .kv { display:grid; grid-template-columns:150px 1fr; gap:8px 14px; font-size:14px; margin-top:14px; } .kv span:nth-child(odd) { color:var(--dim); } .kv code { font:12.5px 'Cascadia Mono', Consolas, monospace; word-break:break-all; }
 .set-foot { display:flex; gap:10px; justify-content:flex-end; padding-top:16px; margin-top:14px; border-top:1px solid var(--line); }
 .gh { border:1px solid var(--line); border-radius:var(--r-sm); padding:16px; margin-top:12px; background:var(--surface-2); } .gh b { display:block; font-weight:500; margin-bottom:2px; } .gh .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
@@ -185,19 +184,19 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
 #welcome { width:min(760px,94vw); }
 .wz { padding:34px 38px 26px; }
 .wz-steps { display:flex; gap:6px; margin-bottom:26px; } .wz-steps i { flex:1; height:3px; border-radius:3px; background:var(--line-2); transition:background .3s; } .wz-steps i.on { background:var(--accent); }
-.wz h2 { font-family:var(--serif); font-size:46px; line-height:1; margin:8px 0 12px; } .wz h2 i { color:var(--accent); }
+.wz h2 { font-family:var(--font); font-size:46px; line-height:1; margin:8px 0 12px; } .wz 
 .wz p.lead { color:var(--dim); font-size:16px; max-width:560px; }
 .wz-page { display:none; min-height:330px; } .wz-page.on { display:block; animation:fadein .35s ease; } @keyframes fadein { from { opacity:0; transform:translateY(6px); } }
 .wz-foot { display:flex; gap:10px; align-items:center; margin-top:24px; padding-top:18px; border-top:1px solid var(--line); }
 .how { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:22px; }
-.how div { border:1px solid var(--line); border-radius:var(--r-sm); padding:16px; background:var(--surface-2); } .how b { display:block; font-family:var(--serif); font-weight:400; font-size:22px; margin:6px 0 4px; } .how span { color:var(--dim); font-size:13.5px; }
+.how div { border:1px solid var(--line); border-radius:var(--r-sm); padding:16px; background:var(--surface-2); } .how b { display:block; font-family:var(--font); font-weight:700; font-size:22px; margin:6px 0 4px; } .how span { color:var(--dim); font-size:13.5px; }
 .state { display:flex; gap:12px; align-items:center; border:1px solid var(--line); border-radius:var(--r-sm); padding:16px; margin-top:20px; background:var(--surface-2); }
 .state .dot { width:10px; height:10px; border-radius:50%; background:var(--warn); flex:none; } .state.ok .dot { background:var(--good); }
 .state div { flex:1; } .state b { display:block; font-weight:500; }
 .ways { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:20px; }
 .way { border:1px solid var(--line); border-radius:var(--r); padding:18px 18px 16px; cursor:pointer; text-align:left; background:var(--surface-2); transition:border-color .2s, background .2s; }
 .way.on { border-color:color-mix(in srgb, var(--accent) 65%, transparent); background:color-mix(in srgb, var(--accent) 6%, var(--surface-2)); }
-.way h5 { margin:0 0 2px; font-family:var(--serif); font-weight:400; font-size:24px; } .way .sub { color:var(--faint); font-size:12.5px; }
+.way h5 { margin:0 0 2px; font-family:var(--font); font-weight:700; font-size:24px; } .way .sub { color:var(--faint); font-size:12.5px; }
 .way ul { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:7px; font-size:13.5px; color:var(--dim); }
 .way li { display:flex; gap:8px; } .way li::before { flex:none; width:16px; font-weight:600; } .way li.pro::before { content:'+'; color:var(--good); } .way li.con::before { content:'–'; color:var(--bad); }
 .toast { position:fixed; bottom:26px; left:50%; transform:translate(-50%, 10px); background:var(--text); color:var(--bg); padding:11px 20px; border-radius:var(--pill); opacity:0; transition:all .25s; pointer-events:none; z-index:90; font-weight:500; max-width:90vw; box-shadow:var(--shadow); }
@@ -223,7 +222,7 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
   <div id="banners"></div>
 
   <div class="hero" id="make">
-    <h1>New <i>video.</i></h1>
+    <h1>New video.</h1>
     <p id="makeSub">Describe what happens. The script, voice, animation and render are done for you.</p>
   </div>
 
@@ -298,13 +297,13 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
   </div>
   <div class="wz-page" data-w="1">
     <span class="label">Step 1 of 3 · Voice</span>
-    <h2>A free voice, <i>on your PC.</i></h2>
+    <h2>A free voice on your PC.</h2>
     <p class="lead">Videos are narrated by Kokoro, a natural-sounding voice that runs on your own computer. It needs one download of about 330 MB.</p>
     <div class="state" id="wzVoice"><span class="dot"></span><div><b id="wzVoiceT">Checking…</b><span class="hint" id="wzVoiceS"></span></div><button class="btn sm primary" id="wzVoiceBtn" hidden>Download the voice</button></div>
   </div>
   <div class="wz-page" data-w="2">
     <span class="label">Step 2 of 3 · AI</span>
-    <h2>An AI to <i>write scripts.</i></h2>
+    <h2>An AI to write scripts.</h2>
     <p class="lead">The AI only writes the script. Google Gemini is free: open <b>aistudio.google.com</b>, click <b>Get API key</b>, create a key and paste it below. It stays on this PC.</p>
     <div class="state" id="wzAi"><span class="dot"></span><div><b id="wzAiT">Checking…</b><span class="hint" id="wzAiS"></span></div></div>
     <div id="wzKeyBox" style="display:flex;gap:10px;margin-top:12px"><input id="wzKey" type="password" autocomplete="off" placeholder="Paste your Gemini key"><button class="btn primary" id="wzKeyBtn">Save key</button></div>
@@ -312,7 +311,7 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
   </div>
   <div class="wz-page" data-w="3">
     <span class="label">Step 3 of 3 · Drawing</span>
-    <h2>Where should videos <i>be drawn?</i></h2>
+    <h2>Where should videos be drawn?</h2>
     <p class="lead">Drawing every frame is the slow part. You can change this any time in Settings.</p>
     <div class="ways">
       <button class="way" data-way="pc"><h5>This PC</h5><span class="sub">Default · nothing to set up</span>
@@ -326,7 +325,7 @@ dialog[open] { animation:pop .25s cubic-bezier(.2,.8,.2,1); } @keyframes pop { f
   </div>
   <div class="wz-page" data-w="4">
     <span class="label">All set</span>
-    <h2>You're <i>ready.</i></h2>
+    <h2>You're ready.</h2>
     <p class="lead" id="wzDone">Type an idea and press Make video. You can reopen this guide from the footer, and change anything in Settings.</p>
     <div class="state" id="wzSum"><span class="dot"></span><div><b id="wzSumT"></b><span class="hint" id="wzSumS"></span></div></div>
   </div>

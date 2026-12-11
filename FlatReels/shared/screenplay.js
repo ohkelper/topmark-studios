@@ -163,7 +163,7 @@ const endc = e => { const a = String(e && e.a || '').trim(); return !a || /^foll
 // drawn scenes (engine/drawn.js): the AI's picture description, checked part by part
 export const DRAW_KINDS = ['map', 'zone', 'pin', 'label', 'banner', 'river', 'road', 'line', 'arrow', 'shape', 'circle', 'rect', 'ground', 'sea', 'mountains', 'hills', 'dunes', 'field', 'city', 'forest',
   'tree', 'tent', 'house', 'hut', 'tower', 'building', 'rock', 'bush', 'cloud', 'sun', 'moon', 'campfire', 'boat', 'camel', 'sheep', 'goat', 'bird', 'birds', 'fish', 'flag', 'drop', 'person', 'waterfall', 'snow', 'rain'];
-const DNUM = { x: [-2, 3], y: [-2, 3], s: [0.1, 8], h: [0, 3], w: [0, 6], r: [0, 2], n: [1, 30], seed: [0, 999], opacity: [0, 1], size: [0.3, 4], fit: [0.2, 1.5], speed: [-5, 5], dur: [0.1, 20], show: [0, 60], hide: [0, 60] };
+const DNUM = { x: [-2, 3], y: [-2, 3], s: [0.1, 8], h: [0, 3], w: [0, 6], r: [0, 2], n: [1, 30], seed: [0, 999], opacity: [0, 1], size: [0.7, 4], fit: [0.2, 1.5], speed: [-5, 5], dur: [0.1, 20], show: [0, 60], hide: [0, 60] };
 const DSTR = { name: 40, id: 24, text: 80, label: 50, place: 40, pose: 10, face: 6, type: 8, tree: 8, anim: 6, emotion: 12 };
 const DCOL = ['color', 'roof', 'land', 'sea', 'textColor'], DBOOL = ['snow', 'dashed', 'labels', 'neighbours', 'walk'];
 const fin = v => typeof v === 'number' && isFinite(v);
